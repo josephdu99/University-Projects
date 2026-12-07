@@ -7,6 +7,8 @@
  */
 import { findSuburb } from "@/lib/suburbs";
 import { MUSIC, isMusic, type MusicId } from "@/lib/first-class";
+import { checkBring } from "@/lib/bring";
+import { DOOR_NOTE_MAX } from "@/lib/field-limits";
 
 /** The styles studios and teachers pick from, as in the design. */
 export const DANCE_STYLES = [
@@ -115,7 +117,8 @@ export type ClassDraft = {
   cap: string;
   newSpots: string;
   price: string;
-  wear: string;
+  /** What to bring: up to 6 items, 60 characters each. */
+  bring: string[];
   plan: string;
   /** Independent classes only: where it happens. */
   suburb: string;
@@ -138,7 +141,7 @@ export const BLANK_CLASS: ClassDraft = {
   cap: "16",
   newSpots: "6",
   price: "28",
-  wear: "",
+  bring: [],
   plan: "",
   suburb: "",
   address: "",
@@ -149,10 +152,9 @@ export const BLANK_CLASS: ClassDraft = {
 export const LIMITS = {
   title: 80,
   room: 40,
-  wear: 160,
   plan: 600,
   address: 160,
-  arrive: 200,
+  arrive: DOOR_NOTE_MAX,
 } as const;
 
 function wholeNumber(v: string): number | null {
@@ -196,7 +198,8 @@ export function classProblems(
     if (!d.address.trim()) out.push("the address");
   }
   if (d.room.length > LIMITS.room) out.push("a shorter room name");
-  if (d.wear.length > LIMITS.wear) out.push("a shorter what-to-wear");
+  if (!checkBring(d.bring).ok) out.push("up to 6 things to bring, 60 characters each");
+  if (d.arrive.length > LIMITS.arrive) out.push(`door directions of up to ${LIMITS.arrive} characters`);
   if (d.plan.length > LIMITS.plan) out.push("a shorter run sheet");
   if (!d.promise.every(Boolean)) out.push("the First Timer promise");
   return out;
@@ -217,7 +220,18 @@ export function lengthLabel(min: number | string): string {
  * Turn the browser's FormData (or any string record) back into a draft. The
  * promise boxes arrive as "on" when ticked.
  */
-export function draftFromForm(get: (k: string) => string | null): ClassDraft {
+/** A draft from a posted form, including its list of things to bring. */
+export function draftFromFormData(fd: FormData): ClassDraft {
+  return draftFromForm(
+    (k) => {
+      const v = fd.get(k);
+      return typeof v === "string" ? v : null;
+    },
+    (k) => fd.getAll(k).filter((v): v is string => typeof v === "string"),
+  );
+}
+
+export function draftFromForm(get: (k: string) => string | null, getAll: (k: string) => string[] = () => []): ClassDraft {
   const s = (k: string) => get(k) ?? "";
   const day = s("day");
   const repeat = s("repeat");
@@ -236,7 +250,7 @@ export function draftFromForm(get: (k: string) => string | null): ClassDraft {
     cap: s("cap"),
     newSpots: s("newSpots"),
     price: s("price"),
-    wear: s("wear"),
+    bring: getAll("bring"),
     plan: s("plan"),
     suburb: s("suburb"),
     address: s("address"),

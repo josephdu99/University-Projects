@@ -10,6 +10,8 @@ import {
   Wordmark,
   Eyebrow,
 } from "@/components/first-class/FunnelChrome";
+import { bringSentence } from "@/lib/bring";
+import { doorNoteFor } from "@/lib/what-to-expect";
 
 export const metadata = { title: "Before your class, StepUp" };
 
@@ -54,8 +56,8 @@ export default async function BeforeClassPage({
 
   const online = danceClass.format === "ONLINE";
   const address = danceClass.location ?? danceClass.studio?.address ?? null;
-  // The room and "how to find the door" are only shown once you've booked.
-  const door = [danceClass.room, danceClass.arrive ?? danceClass.studio?.arrive]
+  // The room and "how to find the door", for where the class actually is.
+  const door = [danceClass.room, doorNoteFor(danceClass)]
     .filter(Boolean)
     .join(". ");
   const started = hasStarted(danceClass.startTime);
@@ -157,8 +159,8 @@ export default async function BeforeClassPage({
           />
           <Brief
             n="03"
-            title="What to wear"
-            body="Clothes you can move in, and shoes you can turn in. Socks are fine in most studios. Nothing special to buy."
+            title="What to bring"
+            body={bringSentence(danceClass.bring)}
           />
           <Brief
             n="04"

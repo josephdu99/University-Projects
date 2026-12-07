@@ -3,6 +3,12 @@ import { DAYS } from "@/lib/class-form";
 import { sessionStarts } from "@/lib/class-schedule";
 import { addDaysToDateString, dayOfWeekInTimeZone, zonedDateTimeToUtc } from "@/lib/time";
 import type { StudioClassDraft } from "@/lib/studio-class-form";
+import { checkBring } from "@/lib/bring";
+
+const checkBringOrEmpty = (xs: string[]) => {
+  const r = checkBring(xs);
+  return r.ok ? r.bring : [];
+};
 
 type Tx = Prisma.TransactionClient;
 
@@ -55,7 +61,7 @@ export async function createStudioClass(
     balanceX: partner && d.rule === "BALANCE" ? Number(d.balanceX) : null,
     cancelPolicy: d.policy === "studio" ? null : d.policy,
     kids: d.kids,
-    wear: d.wear.trim() || null,
+    bring: checkBringOrEmpty(d.bring),
     plan: d.plan.trim() || null,
     hostId: ctx.hostId,
     studioId: ctx.studioId,

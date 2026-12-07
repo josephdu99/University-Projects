@@ -589,3 +589,129 @@ textarea.su-fld {
     break-inside: avoid;
   }
 }
+
+/* ── Class page: What to expect (flow v6.5) ───────────────────────────────
+   A 6-column bento: When 4 + Size 2, Where 3 + Level 3, Bring 6; one column
+   under 720px. Every child can shrink (min-width: 0) and long unbroken text
+   wraps inside its card instead of running across the page. */
+.xp {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-areas:
+    "when when when when size size"
+    "where where where level level level"
+    "bring bring bring bring bring bring";
+}
+.xp > * { min-width: 0; }
+.xp, .xp * { overflow-wrap: anywhere; }
+.xp-when { grid-area: when; }
+.xp-size { grid-area: size; }
+.xp-where { grid-area: where; }
+.xp-level { grid-area: level; }
+.xp-bring { grid-area: bring; }
+.xp-card {
+  padding: 20px 22px;
+  border-radius: 24px;
+  background: oklch(99.5% 0.004 70);
+  border: 1px solid oklch(88% 0.01 70);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.xp-k {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: oklch(50% 0.17 38);
+}
+.xp-ticket {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  border-radius: 26px;
+  background: oklch(22% 0.02 60);
+  color: oklch(96% 0.025 75);
+  overflow: hidden;
+  position: relative;
+}
+.xp-stub {
+  padding: 22px 26px;
+  min-width: 96px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: oklch(63% 0.17 38);
+  color: #fff;
+}
+.xp-ticket-body {
+  position: relative;
+  padding: 22px 26px 22px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  border-left: 2px dashed oklch(40% 0.02 60);
+}
+/* The perforation: two half-circles cut out of the page background. */
+.xp-notch {
+  position: absolute;
+  left: -13px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: oklch(97.5% 0.012 70);
+}
+.xp-dots {
+  display: grid;
+  grid-template-columns: repeat(8, 14px);
+  gap: 6px;
+  margin-top: 4px;
+}
+.xp-pack {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+}
+.xp-pack > li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: oklch(99.5% 0.004 70);
+}
+.xp-tick {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: oklch(63% 0.17 38);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+}
+.xp-clamp2,
+.xp-clamp3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.xp-clamp2 { -webkit-line-clamp: 2; line-clamp: 2; }
+.xp-clamp3 { -webkit-line-clamp: 3; line-clamp: 3; }
+@media (max-width: 720px) {
+  .xp {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "when" "size" "where" "level" "bring";
+  }
+}

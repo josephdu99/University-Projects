@@ -405,7 +405,7 @@ async function main() {
       style: "Salsa",
       scale: "BEGINNER",
       description: "Salsa On1 for beginners. The basic, a right turn and how to lead or follow it, slowly, then to music.",
-      wear: "Anything comfy. Shoes that turn, or socks.",
+      bring: ["Smooth-soled shoes (leather or suede)", "A breathable top", "Water bottle"],
       plan: "0–15 min: the basic on your own. 15–40 min: one turn with a partner. 40–60 min: put it to music.",
     },
   });
@@ -452,6 +452,7 @@ async function main() {
         suburb: "Newtown",
         music: "latin",
         description: "Salsa On1 for beginners. The basic, a right turn and how to lead or follow it.",
+        bring: ["Smooth-soled shoes (leather or suede)", "A breathable top", "Water bottle"],
         ...data,
       } as never,
     });

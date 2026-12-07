@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { DANCE_STYLES, classProblems, draftFromForm } from "@/lib/class-form";
+import { DANCE_STYLES, classProblems, draftFromFormData } from "@/lib/class-form";
 import { createFirstTimerClass } from "@/lib/first-timer-classes";
 import { DEFAULT_TIMEZONE, isValidTimeZone } from "@/lib/time";
 import { logError } from "@/lib/logger";
@@ -19,10 +19,7 @@ export async function createIndependentClassAction(
   const user = await getSessionUser();
   if (!user || user.role !== "INSTRUCTOR") return { error: "Log in as a teacher to list a class." };
 
-  const draft = draftFromForm((k) => {
-    const v = formData.get(k);
-    return typeof v === "string" ? v : null;
-  });
+  const draft = draftFromFormData(formData);
   const problems = classProblems(draft, "independent");
   if (problems.length) return { error: `Still needed: ${problems.join(", ")}.` };
   if (!(DANCE_STYLES as readonly string[]).includes(draft.style)) return { error: "Pick a style from the list." };

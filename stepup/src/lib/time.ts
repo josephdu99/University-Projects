@@ -91,9 +91,17 @@ export function dateBlockParts(instant: Date, timeZone: string) {
   };
 }
 
-/** Full date + time + zone, for detail pages. */
+/** The city a zone is named after: "Australia/Sydney" → "Sydney". */
+export function zoneCity(timeZone: string): string {
+  return (timeZone.split("/").pop() ?? timeZone).replace(/_/g, " ");
+}
+
+/**
+ * Full date and time in the class's own zone, named by its city rather than
+ * an offset: "Saturday 28 November 2026 at 7:00pm Sydney time".
+ */
 export function formatClassWhenLong(instant: Date, timeZone: string): string {
-  return formatInTimeZone(instant, timeZone, "EEEE d MMMM yyyy 'at' h:mmaaa (zzz)");
+  return `${formatInTimeZone(instant, timeZone, "EEEE d MMMM yyyy 'at' h:mmaaa")} ${zoneCity(timeZone)} time`;
 }
 
 /**

@@ -15,6 +15,8 @@ import { LEVEL_SCALE } from "@/lib/levels";
 import { templateFor } from "@/lib/class-templates";
 import { Chip } from "@/components/onboarding/fields";
 import { ResultLine } from "./TabTitle";
+import { BringEditor } from "@/components/classes/BringEditor";
+import { VENUE_NAME_MAX } from "@/lib/field-limits";
 
 const ACCENT = "oklch(66% 0.19 35)";
 
@@ -227,7 +229,7 @@ export function LevelsForm({ levels }: { levels: { name: string; scale: string }
   );
 }
 
-export type SavedTpl = { style: string; scale: string; description: string; wear: string; plan: string };
+export type SavedTpl = { style: string; scale: string; description: string; bring: string[]; plan: string };
 
 export function TemplatesForm({ styles, saved }: { styles: readonly string[]; saved: SavedTpl[] }) {
   const [style, setStyle] = useState(styles[0] ?? "Salsa");
@@ -263,10 +265,7 @@ export function TemplatesForm({ styles, saved }: { styles: readonly string[]; sa
         <span style={{ fontSize: 13, fontWeight: 700 }}>Description</span>
         <textarea key={`d${k}`} className="su-fld" name="description" maxLength={600} defaultValue={t.description} />
       </label>
-      <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <span style={{ fontSize: 13, fontWeight: 700 }}>What to wear</span>
-        <input key={`w${k}`} className="su-fld" name="wear" maxLength={160} defaultValue={t.wear} />
-      </label>
+      <TemplateBring key={`b${k}`} initial={t.bring} style={style} />
       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <span style={{ fontSize: 13, fontWeight: 700 }}>How the hour runs</span>
         <textarea key={`p${k}`} className="su-fld" name="plan" maxLength={600} defaultValue={t.plan} />
@@ -280,6 +279,12 @@ export function TemplatesForm({ styles, saved }: { styles: readonly string[]; sa
       <ResultLine r={state} />
     </form>
   );
+}
+
+/** The template's list, posted with the form as one hidden field per item. */
+function TemplateBring({ initial, style }: { initial: string[]; style: string }) {
+  const [bring, setBring] = useState(initial);
+  return <BringEditor value={bring} onChange={setBring} style={style} name="bring" />;
 }
 
 export function VenuesForm({ venues }: { venues: { id: string; name: string; address: string; removable: boolean }[] }) {
@@ -317,7 +322,7 @@ export function VenuesForm({ venues }: { venues: { id: string; name: string; add
       <form action={add} style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 10 }}>
         <label style={{ display: "flex", flexDirection: "column", gap: 6, flex: "1 1 200px" }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>Venue name</span>
-          <input className="su-fld" name="name" maxLength={80} placeholder="Redfern Town Hall" required />
+          <input className="su-fld" name="name" maxLength={VENUE_NAME_MAX} placeholder="Redfern Town Hall" required />
         </label>
         <label style={{ display: "flex", flexDirection: "column", gap: 6, flex: "2 1 260px" }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>Address</span>

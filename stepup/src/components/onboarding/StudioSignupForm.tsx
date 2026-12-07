@@ -27,6 +27,7 @@ import {
   errStyle,
   hintStyle,
 } from "./fields";
+import { DOOR_NOTE_MAX } from "@/lib/field-limits";
 
 
 
@@ -69,7 +70,7 @@ const useDraft = createStoredDraft<Draft>(STUDIO_DRAFT_KEY, EMPTY, (v) => {
     abn: str(o.abn, 20),
     suburb: str(o.suburb, 40),
     address: str(o.address, 120),
-    arrive: str(o.arrive, 200),
+    arrive: str(o.arrive, DOOR_NOTE_MAX),
     styles: strs(o.styles, DANCE_STYLES),
     about: str(o.about, 280),
   };
@@ -321,11 +322,11 @@ export function StudioSignupForm() {
                   />
                 </Field>
               </Grid>
-              <Field label="How to find the door" hint="Shown to people once they've booked.">
+              <Field label="How to find the door" hint={`Shown on your class pages, under the address. Up to ${DOOR_NOTE_MAX} characters.`}>
                 <input
                   className="su-fld"
                   value={d.arrive}
-                  maxLength={200}
+                  maxLength={DOOR_NOTE_MAX}
                   onChange={(e) => update({ arrive: e.target.value })}
                   placeholder="Blue door beside the café. Stairs to Level 1."
                 />

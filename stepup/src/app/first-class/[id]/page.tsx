@@ -3,11 +3,10 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { ROLE_HOME, SECTION_LABEL, LEVEL_LABEL } from "@/lib/roles";
+import { ROLE_HOME, SECTION_LABEL } from "@/lib/roles";
 import { C, DISPLAY } from "@/lib/marketing-theme";
 import {
   formatClassWhen,
-  formatClassWhenLong,
   formatDuration,
   formatMoney,
 } from "@/lib/time";
@@ -27,6 +26,8 @@ import { cutoffShort } from "@/lib/policy-copy";
 import { neededChip } from "@/lib/partner-roles";
 import { toFormFields } from "@/lib/time";
 import { RolesCard, PolicyCard, CourseCard } from "@/components/first-class/ClassExtras";
+import { WhatToExpect } from "@/components/first-class/WhatToExpect";
+import { doorNoteFor } from "@/lib/what-to-expect";
 
 export async function generateMetadata({
   params,
@@ -48,7 +49,7 @@ export async function generateMetadata({
  * Step 4: the class itself, readable without an account.
  *
  * The handoff filled this page with per-class editorial a host has no field
- * for: a teacher's quote, what to wear, a minute-by-minute run sheet, a star
+ * for: a teacher's quote, a minute-by-minute run sheet, a star
  * rating out of 132 reviews. Rather than invent those, everything here is
  * derived from what the class record actually holds, and the host's own
  * description carries the voice the quote was doing.
@@ -279,11 +280,12 @@ export default async function FirstClassPage({
                   fontSize: "clamp(34px, 6vw, 64px)",
                   lineHeight: 0.95,
                   letterSpacing: "-0.045em",
+                  overflowWrap: "anywhere",
                 }}
               >
                 {danceClass.title}
               </h1>
-              <div style={{ fontSize: 17, color: "oklch(42% 0.02 60)" }}>
+              <div style={{ fontSize: 17, color: "oklch(42% 0.02 60)", overflowWrap: "anywhere" }}>
                 {danceClass.studio?.name ?? danceClass.hostName}
                 {danceClass.studio?.city ? ` · ${danceClass.studio.city}` : ""}
                 {danceClass.studio && danceClass.teacherMember ? ` · with ${danceClass.teacherName}` : ""} ·{" "}
@@ -362,70 +364,22 @@ export default async function FirstClassPage({
             </div>
           </div>
 
-          {/* What to expect, every card from a real field. */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            <h2
-              style={{
-                margin: 0,
-                fontFamily: DISPLAY,
-                fontWeight: 800,
-                fontSize: "clamp(24px, 3.5vw, 40px)",
-                letterSpacing: "-0.03em",
-              }}
-            >
-              What to expect
-            </h2>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-                gap: 12,
-              }}
-            >
-              <ExpectCard
-                label="WHEN"
-                value={formatClassWhen(danceClass.startTime, danceClass.timezone)}
-                note={formatClassWhenLong(danceClass.startTime, danceClass.timezone)}
-              />
-              <ExpectCard
-                label={online ? "WHERE" : "WHERE TO GO"}
-                value={online ? "Online" : (danceClass.studio?.name ?? "In person")}
-                note={
-                  online
-                    ? "The joining link is on your booking once you have a seat."
-                    : `${danceClass.location ??
-                        danceClass.studio?.address ??
-                        "Address is on your booking once you have a seat."}${danceClass.room ? `. ${danceClass.room}` : ""}`
-                }
-              />
-              <ExpectCard
-                label="CLASS SIZE"
-                value={`Up to ${danceClass.capacity}`}
-                note={
-                  seatsLeft > 0
-                    ? `${seatsLeft} ${seatsLeft === 1 ? "seat is" : "seats are"} still open.`
-                    : "Full, but you can join the waitlist."
-                }
-              />
-              <ExpectCard
-                label="LEVEL"
-                value={LEVEL_LABEL[danceClass.level as keyof typeof LEVEL_LABEL] ?? danceClass.level}
-                note={
-                  openness === "first-timer"
-                    ? "Pitched at people who have never danced before."
-                    : "Open to all levels, so beginners are expected."
-                }
-              />
-              {danceClass.wear && (
-                <ExpectCard
-                  label="WHAT TO WEAR"
-                  value={danceClass.wear}
-                  note={`From ${danceClass.studio?.name ?? danceClass.teacherName}.`}
-                />
-              )}
-            </div>
-          </div>
+          <WhatToExpect
+            start={danceClass.startTime}
+            durationMin={danceClass.durationMin}
+            timezone={danceClass.timezone}
+            spots={danceClass.capacity}
+            booked={danceClass.seatsTaken}
+            firstTimers={danceClass.firstTimersBooked}
+            online={online}
+            venueName={danceClass.venue?.name ?? danceClass.studio?.name ?? danceClass.hostName}
+            address={danceClass.location ?? danceClass.studio?.address ?? null}
+            room={danceClass.room}
+            doorNote={doorNoteFor(danceClass)}
+            hostName={danceClass.studio?.name ?? danceClass.teacherName}
+            level={danceClass.level}
+            bring={danceClass.bring}
+          />
 
           {danceClass.plan && (
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -616,44 +570,5 @@ export default async function FirstClassPage({
 
       <FunnelFooter />
     </FunnelPage>
-  );
-}
-
-function ExpectCard({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note: string;
-}) {
-  return (
-    <div
-      style={{
-        padding: 22,
-        borderRadius: 22,
-        background: "oklch(99.5% 0.004 70)",
-        border: "1px solid oklch(88% 0.01 70)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 6,
-      }}
-    >
-      <div
-        style={{
-          fontSize: 12,
-          fontWeight: 700,
-          letterSpacing: "0.12em",
-          color: "oklch(55% 0.17 38)",
-        }}
-      >
-        {label}
-      </div>
-      <div style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 19 }}>
-        {value}
-      </div>
-      <div style={{ fontSize: 15, color: "oklch(42% 0.02 60)" }}>{note}</div>
-    </div>
   );
 }

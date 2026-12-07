@@ -338,7 +338,10 @@ model ClassTemplate {
   style       String
   scale       String
   description String
-  wear        String
+  // Before flow v6.5: free text. Kept for old rows; `bring` is used now.
+  wear        String   @default("")
+  // What to bring: up to 6 items of up to 60 characters each.
+  bring       String[] @default([])
   plan        String
   updatedAt   DateTime @updatedAt
 
@@ -622,7 +625,10 @@ model ClassSeries {
   music           String?
   partner         String?
   firstTimerSpots Int?
+  // Before flow v6.5: free text. Kept for old rows; `bring` is used now.
   wear            String?
+  // What to bring: up to 6 items of up to 60 characters each.
+  bring           String[] @default([])
   plan            String?
   room            String?
   suburb          String?
@@ -732,7 +738,10 @@ model DanceClass {
   partner         String?
   // Spots kept for people on their first class, at most `capacity`.
   firstTimerSpots Int?
+  // Before flow v6.5: free text. Kept for old rows; `bring` is used now.
   wear            String?
+  // What to bring: up to 6 items of up to 60 characters each.
+  bring           String[] @default([])
   plan            String?
   room            String?
   // An independent instructor's in-person venue. Studio classes use the

@@ -83,7 +83,9 @@ function parseClass(v: unknown): ClassDraft {
     repeat: typeof o.repeat === "string" && isRepeat(o.repeat) ? o.repeat : BLANK_CLASS.repeat,
     cap: s("cap", 3),
     newSpots: s("newSpots", 3),
-    wear: s("wear"),
+    bring: Array.isArray(o.bring)
+      ? o.bring.filter((x): x is string => typeof x === "string").slice(0, 6).map((x) => x.slice(0, 60))
+      : [],
     plan: s("plan", 600),
     suburb: s("suburb", 40),
     address: s("address"),

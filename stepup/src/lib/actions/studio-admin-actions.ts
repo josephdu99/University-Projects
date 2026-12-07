@@ -22,6 +22,8 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { setStripePayoutDay } from "@/lib/stripe";
 import { logError } from "@/lib/logger";
 import { PAYOUT_DAYS } from "@/lib/studio-data";
+import { checkBring } from "@/lib/bring";
+import { VENUE_NAME_MAX } from "@/lib/field-limits";
 
 export type Result = { ok: true; message: string } | { ok: false; error: string } | undefined;
 
@@ -201,10 +203,16 @@ export async function rescheduleClassAction(classId: string, formData: FormData)
 export async function createStudioClassV2Action(_prev: Result, formData: FormData): Promise<Result> {
   const a = await actor();
   if (!a) return { ok: false, error: "Only the people who run this studio can add classes." };
-  const d = studioDraftFromForm((k) => {
-    const v = formData.get(k);
-    return typeof v === "string" ? v : null;
-  });
+  const d = studioDraftFromForm(
+    (k) => {
+      const v = formData.get(k);
+      return typeof v === "string" ? v : null;
+    },
+    (k) => formData.getAll(k).filter((v): v is string => typeof v === "string"),
+  );
+  const bring = checkBring(d.bring);
+  if (!bring.ok) return { ok: false, error: bring.error };
+  d.bring = bring.bring;
 
   const teacher = await db.studioMember.findFirst({
     where: { id: d.teacher, studioId: a.studio.id, teaches: true },
@@ -442,12 +450,14 @@ export async function saveTemplateAction(_prev: Result, formData: FormData): Pro
   const scale = str(formData, "scale");
   if (!(DANCE_STYLES as readonly string[]).includes(style) || !isScaleLevel(scale)) return { ok: false, error: "Pick a style and level." };
   const description = str(formData, "description").trim().slice(0, 600);
-  const wear = str(formData, "wear").trim().slice(0, 160);
+  const checked = checkBring(formData.getAll("bring"));
+  if (!checked.ok) return { ok: false, error: checked.error };
+  const bring = checked.bring;
   const plan = str(formData, "plan").trim().slice(0, 600);
   await db.classTemplate.upsert({
     where: { studioId_style_scale: { studioId: a.studio.id, style, scale } },
-    create: { studioId: a.studio.id, style, scale, description, wear, plan },
-    update: { description, wear, plan },
+    create: { studioId: a.studio.id, style, scale, description, bring, plan },
+    update: { description, bring, plan },
   });
   return done(`Template saved for ${style}.`, ["/studio/profile", "/studio"]);
 }
@@ -455,9 +465,11 @@ export async function saveTemplateAction(_prev: Result, formData: FormData): Pro
 export async function addVenueAction(_prev: Result, formData: FormData): Promise<Result> {
   const a = await actor();
   if (!a) return { ok: false, error: "Not allowed." };
-  const name = str(formData, "name").trim().slice(0, 80);
-  const address = str(formData, "address").trim().slice(0, 160);
+  const name = str(formData, "name").trim();
+  const address = str(formData, "address").trim();
   if (!name || !address) return { ok: false, error: "Add the venue's name and address." };
+  if (name.length > VENUE_NAME_MAX) return { ok: false, error: `Keep the venue's name to ${VENUE_NAME_MAX} characters.` };
+  if (address.length > 160) return { ok: false, error: "Keep the address to 160 characters." };
   await db.venue.create({ data: { studioId: a.studio.id, name, address, suburb: suburbFromAddress(address)?.name ?? null } });
   return done("Venue saved.", ["/studio/profile", "/studio"]);
 }

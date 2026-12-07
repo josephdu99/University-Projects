@@ -20,12 +20,13 @@ import {
 } from "@/lib/studio-class-form";
 import { Field, Grid, Group, Chip, errStyle, hintStyle } from "@/components/onboarding/fields";
 import { PANEL_ID, useStudioPanels } from "./StudioPanels";
+import { BringEditor } from "@/components/classes/BringEditor";
 
 const ACCENT = "oklch(66% 0.19 35)";
 
 export type CreateTeacher = { id: string; label: string; name: string; wwccOk: boolean };
 export type CreateVenue = { id: string; name: string; address: string };
-export type SavedTemplate = { style: string; scale: string; description: string; wear: string; plan: string };
+export type SavedTemplate = { style: string; scale: string; description: string; bring: string[]; plan: string };
 
 function shortDate(key: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return "";
@@ -275,11 +276,11 @@ export function CreateClassV2({
                 type="button"
                 className="sd-btn-ghost"
                 disabled={!d.style}
-                onClick={() => set({ desc: tpl.description, wear: tpl.wear, plan: tpl.plan })}
+                onClick={() => set({ desc: tpl.description, bring: tpl.bring, plan: tpl.plan })}
               >
                 Start from the {templateName} template
               </button>
-              <span style={hintStyle}>Templates fill the description, what to wear and how the hour runs. Edit them in Profile.</span>
+              <span style={hintStyle}>Templates fill the description, what to bring and how the hour runs. Edit them in Profile.</span>
             </div>
           </Group>
 
@@ -432,9 +433,7 @@ export function CreateClassV2({
           </Group>
 
           <Group legend="What to expect" size={17}>
-            <Field label="What to wear">
-              <input className="su-fld" value={d.wear} maxLength={160} onChange={text("wear")} placeholder="Anything comfy. Smooth-soled shoes, or just socks." />
-            </Field>
+            <BringEditor value={d.bring} onChange={(bring) => set({ bring })} style={d.style} />
             <Field label="How the hour runs">
               <textarea
                 className="su-fld"

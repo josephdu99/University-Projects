@@ -14,6 +14,7 @@ import {
 } from "@/lib/class-form";
 import { SuburbCombobox } from "@/components/first-class/SuburbCombobox";
 import { CARD, Chip, Field, Grid, Group, hintStyle } from "./fields";
+import { BringEditor } from "@/components/classes/BringEditor";
 
 export type TeacherOption = { id: string; label: string; name: string };
 
@@ -184,7 +185,7 @@ export function ClassFields({
               />
             </Field>
           </Grid>
-          <Field label="How to find the door" hint="Shown to people once they've booked.">
+          <Field label="How to find the door" hint={`Shown on the class page, under the address. Up to ${LIMITS.arrive} characters.`}>
             <input
               className="su-fld"
               value={draft.arrive}
@@ -231,15 +232,7 @@ export function ClassFields({
       </Group>
 
       <Group legend="What to expect" size={legendSize}>
-        <Field label="What to wear (optional)">
-          <input
-            className="su-fld"
-            value={draft.wear}
-            maxLength={LIMITS.wear}
-            onChange={text("wear")}
-            placeholder="Anything comfy. Smooth-soled shoes, or just socks."
-          />
-        </Field>
+        <BringEditor value={draft.bring} onChange={(bring) => set({ bring })} style={draft.style} />
         <Field label="How the hour runs (optional)">
           <textarea
             className="su-fld"
@@ -288,9 +281,10 @@ export function ClassFields({
 export function draftToFormData(d: ClassDraft, fd = new FormData()): FormData {
   const keys: (keyof ClassDraft)[] = [
     "title", "teacher", "style", "music", "partner", "day", "time", "dur", "repeat",
-    "room", "cap", "newSpots", "price", "wear", "plan", "suburb", "address", "arrive",
+    "room", "cap", "newSpots", "price", "plan", "suburb", "address", "arrive",
   ];
   for (const k of keys) fd.set(k, String(d[k]));
+  for (const item of d.bring) fd.append("bring", item);
   d.promise.forEach((on, i) => on && fd.set(`promise${i}`, "on"));
   return fd;
 }

@@ -53,7 +53,7 @@ export default async function StudioDashboardPage({
     db.user.findUnique({ where: { id: hostId }, select: { name: true } }),
     db.venue.findMany({ where: { studioId: studio.id }, orderBy: { createdAt: "asc" } }),
     db.levelName.findMany({ where: { studioId: studio.id }, select: { name: true, scale: true } }),
-    db.classTemplate.findMany({ where: { studioId: studio.id }, select: { style: true, scale: true, description: true, wear: true, plan: true } }),
+    db.classTemplate.findMany({ where: { studioId: studio.id }, select: { style: true, scale: true, description: true, bring: true, plan: true } }),
     upcomingClasses(hostId, studio.name),
     pastClasses(hostId, studio.name),
     dashboardCounts(hostId),
@@ -115,7 +115,7 @@ export default async function StudioDashboardPage({
         coursePrice: String(Math.round((src.series?.coursePriceCents ?? 16000) / 100)),
         policy: isPolicy(src.cancelPolicy) ? src.cancelPolicy : "studio",
         kids: src.kids,
-        wear: src.wear ?? "",
+        bring: src.bring,
         plan: src.plan ?? "",
         teacher: src.teacherMemberId ?? "",
       };

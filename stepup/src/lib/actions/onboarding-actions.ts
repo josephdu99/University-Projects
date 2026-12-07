@@ -13,7 +13,7 @@ import { passwordSchema } from "@/lib/password-rules";
 import { isValidAbn, abnDigits } from "@/lib/abn";
 import { findSuburb } from "@/lib/suburbs";
 import { parseContact } from "@/lib/team";
-import { DANCE_STYLES, classProblems, draftFromForm } from "@/lib/class-form";
+import { DANCE_STYLES, classProblems, draftFromFormData } from "@/lib/class-form";
 import { createFirstTimerClass } from "@/lib/first-timer-classes";
 import { findInvite, inviteErrorMessage } from "@/lib/invites";
 import { saveUploadedImage } from "@/lib/images";
@@ -23,6 +23,7 @@ import { checkRateLimit, hashIp } from "@/lib/rate-limit";
 import { AVATAR_COLORS } from "@/lib/avatar-colors";
 import { DEFAULT_TIMEZONE } from "@/lib/time";
 import { logError } from "@/lib/logger";
+import { DOOR_NOTE_MAX } from "@/lib/field-limits";
 
 /** Which step a problem belongs to, so the form can take you back there. */
 export type OnboardStep = "account" | "studio" | "profile" | "class";
@@ -128,7 +129,7 @@ async function signInTo(email: string, password: string, to: string): Promise<On
 const studioSchema = z.object({
   studioName: z.string().trim().min(2, "Add the studio's name").max(80, "That studio name is too long"),
   address: z.string().trim().min(3, "Add the street address").max(120, "That address is too long"),
-  arrive: z.string().trim().max(200, "Keep the door directions to 200 characters"),
+  arrive: z.string().trim().max(DOOR_NOTE_MAX, `Keep the door directions to ${DOOR_NOTE_MAX} characters`),
   about: z.string().trim().max(280, "Keep the about to 280 characters"),
 });
 
@@ -252,10 +253,7 @@ export async function createInstructorAction(
   const profile = parseProfile(formData);
   if ("error" in profile) return { error: profile.error!, step: "profile" };
 
-  const draft = draftFromForm((k) => {
-    const v = formData.get(k);
-    return typeof v === "string" ? v : null;
-  });
+  const draft = draftFromFormData(formData);
   // A new account has no payout account yet, so its first class is free.
   draft.price = "0";
   const problems = classProblems(draft, "independent");

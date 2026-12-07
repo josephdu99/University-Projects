@@ -9,6 +9,7 @@ import { isMusic } from "@/lib/first-class";
 import { DAYS, isClockTime, isDay, isRepeat, type DayId, type RepeatId } from "@/lib/class-form";
 import { isListing, MAX_COURSE_WEEKS, type ListingChoice } from "@/lib/listing";
 import { isScaleLevel } from "@/lib/levels";
+import { checkBring } from "@/lib/bring";
 import { isPartnerRule, type PartnerRule } from "@/lib/partner-roles";
 import { isPolicy, type PolicyId } from "@/lib/policies";
 
@@ -41,7 +42,8 @@ export type StudioClassDraft = {
   /** "studio" for the studio default, else a preset. */
   policy: "studio" | PolicyId;
   kids: boolean;
-  wear: string;
+  /** What to bring: up to 6 items, 60 characters each. */
+  bring: string[];
   plan: string;
   promise: [boolean, boolean, boolean];
 };
@@ -72,7 +74,7 @@ export const BLANK_STUDIO_CLASS: StudioClassDraft = {
   price: "25",
   policy: "studio",
   kids: false,
-  wear: "",
+  bring: [],
   plan: "",
   promise: [false, false, false],
 };
@@ -101,6 +103,7 @@ export function studioClassProblems(
   if (d.listing !== "COURSE" && !d.days.some(isDay)) out.push("a day");
   if (!isClockTime(d.time)) out.push("a start time");
   if (d.desc.length > DESC_MAX) out.push("a shorter description");
+  if (!checkBring(d.bring).ok) out.push("up to 6 things to bring, 60 characters each");
 
   const cap = whole(d.cap);
   const aside = whole(d.setAside);
@@ -141,7 +144,10 @@ export function studioClassProblems(
   return out;
 }
 
-export function studioDraftFromForm(get: (k: string) => string | null): StudioClassDraft {
+export function studioDraftFromForm(
+  get: (k: string) => string | null,
+  getAll: (k: string) => string[] = () => [],
+): StudioClassDraft {
   const s = (k: string) => get(k) ?? "";
   const listing = s("listing");
   const repeat = s("repeat");
@@ -173,7 +179,7 @@ export function studioDraftFromForm(get: (k: string) => string | null): StudioCl
     price: s("price"),
     policy: isPolicy(policy) ? policy : "studio",
     kids: s("kids") === "on",
-    wear: s("wear"),
+    bring: getAll("bring"),
     plan: s("plan"),
     promise: [get("promise0") === "on", get("promise1") === "on", get("promise2") === "on"],
   };
@@ -190,6 +196,10 @@ export function studioDraftToFormData(d: StudioClassDraft): FormData {
     if (k === "promise") continue;
     if (k === "days") {
       fd.set(k, d.days.join(","));
+      continue;
+    }
+    if (k === "bring") {
+      for (const item of d.bring) fd.append("bring", item);
       continue;
     }
     if (typeof v === "boolean") {

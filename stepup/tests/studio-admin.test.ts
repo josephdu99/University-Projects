@@ -220,10 +220,11 @@ describe("courses and templates", () => {
   });
 
   it("start a class from the studio's own words, else StepUp's", () => {
-    expect(defaultTemplate("Heels", "BEGINNER").wear).toMatch(/heels/);
+    expect(defaultTemplate("Heels", "BEGINNER").bring).toEqual(["Heels you can dance in", "Sneakers if you don’t have heels yet", "Water bottle"]);
+    expect(defaultTemplate("Polka", "BEGINNER").bring).toEqual(["Clothes you can move in", "Smooth-soled shoes or socks", "Water bottle"]);
     expect(defaultTemplate("Salsa", "ABSOLUTE_BEGINNER").description).toMatch(/^Salsa for absolute beginners\./);
-    const saved = [{ style: "Salsa", scale: "BEGINNER", description: "Ours", wear: "W", plan: "P" }];
-    expect(templateFor("Salsa", "BEGINNER", saved)).toMatchObject({ description: "Ours", saved: true });
+    const saved = [{ style: "Salsa", scale: "BEGINNER", description: "Ours", bring: ["Fans"], plan: "P" }];
+    expect(templateFor("Salsa", "BEGINNER", saved)).toMatchObject({ description: "Ours", bring: ["Fans"], saved: true });
     expect(templateFor("Salsa", "IMPROVER", saved).saved).toBe(false);
   });
 });

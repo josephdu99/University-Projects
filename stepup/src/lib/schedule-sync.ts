@@ -152,7 +152,7 @@ export type SourceInput = {
   runId?: string | null;
 };
 
-function draftFor(r: ReviewRow, templates: { style: string; scale: string; description: string; wear: string; plan: string }[]): StudioClassDraft {
+function draftFor(r: ReviewRow, templates: { style: string; scale: string; description: string; bring: string[]; plan: string }[]): StudioClassDraft {
   const tpl = templateFor(r.style, r.level || "BEGINNER", templates);
   const aside = Math.max(1, Number(r.setAside) || 6);
   return {
@@ -164,7 +164,7 @@ function draftFor(r: ReviewRow, templates: { style: string; scale: string; descr
     level: r.level,
     music: musicForStyle(r.style),
     desc: tpl.description,
-    wear: tpl.wear,
+    bring: tpl.bring,
     plan: tpl.plan,
     days: [(r.day || "Mon") as DayId],
     time: r.time,

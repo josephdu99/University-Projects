@@ -58,7 +58,7 @@ export async function createFirstTimerClass(
     music: draft.music,
     partner: draft.partner,
     firstTimerSpots: Number(draft.newSpots),
-    wear: draft.wear.trim() || null,
+    bring: draft.bring,
     plan: plan || null,
     room: draft.room.trim() || null,
     suburb: suburb?.name ?? null,

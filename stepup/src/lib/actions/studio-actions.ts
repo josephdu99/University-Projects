@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { getStudioAccess } from "@/lib/studio-access";
-import { DANCE_STYLES, classProblems, draftFromForm, formatClock } from "@/lib/class-form";
+import { DANCE_STYLES, classProblems, draftFromFormData, formatClock } from "@/lib/class-form";
 import { createFirstTimerClass } from "@/lib/first-timer-classes";
 import { formatClassWhen } from "@/lib/time";
 import {
@@ -40,10 +40,7 @@ export async function createStudioClassAction(
   if (!ctx) return { ok: false, error: "Only the people who run this studio can add classes." };
   const { studio } = ctx;
 
-  const draft = draftFromForm((k) => {
-    const v = formData.get(k);
-    return typeof v === "string" ? v : null;
-  });
+  const draft = draftFromFormData(formData);
   const problems = classProblems(draft, "studio");
   if (problems.length) return { ok: false, error: `Still needed: ${problems.join(", ")}.` };
 

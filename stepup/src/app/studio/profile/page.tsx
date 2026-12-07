@@ -21,7 +21,7 @@ export default async function StudioProfilePage() {
     studioProfileFacts([studio.id]),
     db.studioPhoto.findMany({ where: { studioId: studio.id }, orderBy: [{ draft: "asc" }, { sort: "asc" }] }),
     db.levelName.findMany({ where: { studioId: studio.id }, orderBy: { createdAt: "asc" }, select: { name: true, scale: true } }),
-    db.classTemplate.findMany({ where: { studioId: studio.id }, select: { style: true, scale: true, description: true, wear: true, plan: true } }),
+    db.classTemplate.findMany({ where: { studioId: studio.id }, select: { style: true, scale: true, description: true, bring: true, plan: true } }),
     db.venue.findMany({
       where: { studioId: studio.id },
       orderBy: { createdAt: "asc" },

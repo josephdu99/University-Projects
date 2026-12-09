@@ -1,6 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { DAYS } from "@/lib/class-form";
-import { sessionStarts } from "@/lib/class-schedule";
+import { sessionStarts, type RunWindow } from "@/lib/class-schedule";
 import { addDaysToDateString, dayOfWeekInTimeZone, zonedDateTimeToUtc } from "@/lib/time";
 import type { StudioClassDraft } from "@/lib/studio-class-form";
 import { checkBring } from "@/lib/bring";
@@ -28,6 +28,8 @@ export async function createStudioClass(
     venue: { id: string | null; location: string; suburb: string | null };
     /** A room at the venue ("Studio B"), when known. */
     room?: string | null;
+    /** A term the class runs in, instead of the usual weeks ahead. */
+    window?: RunWindow | null;
   },
   now = new Date(),
 ) {
@@ -82,13 +84,15 @@ export async function createStudioClass(
           })(),
         ]
       : d.days.map((day) => ({
-          starts: sessionStarts(now, day, d.time, d.repeat, ctx.timezone),
+          starts: sessionStarts(now, day, d.time, d.repeat, ctx.timezone, ctx.window),
           dayOfWeek: DAYS.find((x) => x.id === day)!.dow,
           repeating: d.repeat !== "once",
         }));
 
   const made: { firstId: string; firstStart: Date; sessions: number; seriesId: string | null }[] = [];
   for (const plan of plans) {
+    // A day with no dates left in the window is skipped.
+    if (plan.starts.length === 0) continue;
     const { starts } = plan;
     let seriesId: string | null = null;
     if (plan.repeating) {
@@ -115,7 +119,7 @@ export async function createStudioClass(
     });
     made.push({ firstId: first.id, firstStart: first.startTime, sessions: starts.length, seriesId });
   }
-  if (!made.length) throw new Error("No day picked for this class.");
+  if (!made.length) throw new Error("No dates for this class.");
 
   const soonest = [...made].sort((a, b) => a.firstStart.getTime() - b.firstStart.getTime())[0];
   return {

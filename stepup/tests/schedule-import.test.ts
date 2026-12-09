@@ -84,7 +84,9 @@ describe("values", () => {
     expect(parseTime("soon")).toBe("");
   });
 
-  it("length rounds to 45, 60, 75 or 90", () => {
+  it("length rounds to 45, 60, 75, 90 or 120", () => {
+    expect(snapLength(120)).toBe("120");
+    expect(snapLength(110)).toBe("120");
     expect(snapLength(50)).toBe("45");
     expect(snapLength(55)).toBe("60");
     expect(snapLength(95)).toBe("90");

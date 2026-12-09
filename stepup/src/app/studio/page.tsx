@@ -210,6 +210,7 @@ export default async function StudioDashboardPage({
         initialPanel={params.create === "1" ? "class" : params.import === "1" ? "import" : null}
         importer={{
           studioName: studio.name,
+          today: dateKeyInTimeZone(now, studio.timezone),
           ctx: importCtx,
           claudeOn: claudeConfigured(),
           sheet: sheetSource

@@ -163,9 +163,9 @@ export function minutesBetween(start: string, end: string): number {
   return h2 * 60 + m2 - (h1 * 60 + m1);
 }
 
-/** Round a length to the lengths a class can be: 45, 60, 75 or 90 minutes. */
+/** Round a length to the lengths a class can be: 45, 60, 75, 90 or 120 minutes. */
 export function snapLength(mins: number): string {
-  const opts = [45, 60, 75, 90];
+  const opts = [45, 60, 75, 90, 120];
   return String(opts.reduce((best, o) => (Math.abs(o - mins) < Math.abs(best - mins) ? o : best), 60));
 }
 
@@ -202,6 +202,8 @@ export function musicForStyle(style: string): MusicId {
     Heels: "hiphop",
     Ballet: "classical",
     Contemporary: "classical",
+    "Chinese Dance": "classical",
+    Lyrical: "classical",
     Afrobeats: "afro",
   };
   return map[style] ?? "any";
@@ -383,7 +385,9 @@ export function missingLabel(fields: ReviewField[]): string {
  * class whose teacher has no verified Working With Children Check).
  */
 export function matchRow(raw: RawRow, ctx: StudioContext): ReviewRow {
-  const teacher = matchTeacher(raw.teacherRaw, ctx.teachers);
+  // No teacher in the sheet, and only one on the team: it's them, most likely.
+  const onlyTeacher = !raw.teacherRaw.trim() && ctx.teachers.length === 1 ? ctx.teachers[0] : null;
+  const teacher = matchTeacher(raw.teacherRaw, ctx.teachers) ?? onlyTeacher;
   const venue = matchVenue(raw.venueRaw, ctx.venues);
   const level = matchLevel(raw.levelRaw, ctx.levelNames);
   const style = matchStyle(raw.style, raw.title, ctx.styles);
@@ -394,6 +398,10 @@ export function matchRow(raw: RawRow, ctx: StudioContext): ReviewRow {
   const dup = ctx.existing.some((k) => lower(k.title) === lower(raw.title) && k.day === raw.day && k.time === raw.time);
   if (dup) notes.push("Already on your timetable, so it’s left out.");
   if (raw.teacherRaw && !teacher) notes.push(`“${raw.teacherRaw}” isn’t on your team. Pick a teacher, or invite them on the Team tab.`);
+  if (onlyTeacher) {
+    check.add("teacher");
+    notes.push(`No teacher in the sheet, so it’s down to ${onlyTeacher.name}.`);
+  }
   if (raw.levelRaw && !level) notes.push(`“${raw.levelRaw}” isn’t mapped to a StepUp level yet. Pick one, or map it in Profile.`);
   if (raw.time && mins <= 0) {
     check.add("dur");
@@ -404,7 +412,7 @@ export function matchRow(raw: RawRow, ctx: StudioContext): ReviewRow {
   if (raw.venueRaw && !venue) {
     room = raw.venueRaw.slice(0, 40);
     check.add("venue");
-    notes.push(`“${raw.venueRaw}” isn’t a saved venue, so it’s taken as a room at your studio. Pick a venue if it’s somewhere else.`);
+    notes.push(`“${raw.venueRaw}” taken as a room at your studio.`);
   }
   if (raw.price === "" && raw.title) {
     check.add("price");

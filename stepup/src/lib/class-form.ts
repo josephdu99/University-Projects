@@ -24,6 +24,9 @@ export const DANCE_STYLES = [
   "Swing",
   "Ballroom",
   "Tap",
+  "Chinese Dance",
+  "Lyrical",
+  "Stretch & Conditioning",
 ] as const;
 
 export const MUSIC_OPTIONS: { id: MusicId; label: string }[] = MUSIC.map((m) => ({
@@ -87,6 +90,7 @@ export const LENGTHS: { min: number; label: string }[] = [
   { min: 60, label: "1h" },
   { min: 75, label: "1h 15m" },
   { min: 90, label: "1h 30m" },
+  { min: 120, label: "2h" },
 ];
 
 /** Promises in the studio's voice ("our teachers") and a teacher's own. */

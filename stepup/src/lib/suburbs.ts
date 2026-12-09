@@ -49,6 +49,7 @@ const RAW: [string, string, string][] = [
 
   ["Chatswood", "2067", "North Shore"], ["Hornsby", "2077", "North Shore"],
   ["Ryde", "2112", "Northern Suburbs"], ["Epping", "2121", "Northern Suburbs"],
+  ["Macquarie Park", "2113", "Northern Suburbs"], ["North Ryde", "2113", "Northern Suburbs"],
   ["Manly", "2095", "Northern Beaches"], ["Dee Why", "2099", "Northern Beaches"],
 
   ["Homebush", "2140", "West"], ["Parramatta", "2150", "West"], ["Blacktown", "2148", "West"],

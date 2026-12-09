@@ -24,6 +24,9 @@ const STYLE_HUES: Record<string, number> = {
   breaking: 75,
   waacking: 340,
   dancehall: 45,
+  "chinese dance": 10,
+  lyrical: 80,
+  "stretch & conditioning": 88,
 };
 
 export function styleChipStyle(style: string): React.CSSProperties {

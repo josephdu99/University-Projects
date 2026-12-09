@@ -36,6 +36,9 @@ export const BRING_BY_STYLE: Record<string, string[]> = {
   contemporary: ["Socks or bare feet", "Fitted clothes", "Knee pads"],
   jazz: ["Jazz shoes or socks", "Fitted clothes"],
   tap: ["Tap shoes, or ask us to lend you a pair"],
+  "chinese dance": ["Soft dance shoes or socks", "Fitted clothes", "Hair tied back"],
+  lyrical: ["Socks or bare feet", "Fitted clothes"],
+  "stretch & conditioning": ["Clothes you can stretch in", "A yoga mat, if you have one", "Water bottle"],
 };
 
 /** What the class page shows when a class's list is empty. */

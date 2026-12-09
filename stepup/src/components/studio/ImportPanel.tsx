@@ -1,5 +1,6 @@
 "use client";
 
+import { windowProblem } from "@/lib/class-schedule";
 import { useMemo, useState, useTransition } from "react";
 import { DISPLAY } from "@/lib/marketing-theme";
 import { DANCE_STYLES, DAYS, LENGTHS } from "@/lib/class-form";
@@ -44,6 +45,8 @@ export type ImportProps = {
   claudeOn: boolean;
   sheet: ImportSheet | null;
   changes: { id: string; text: string }[];
+  /** Today in the studio's zone, "yyyy-MM-dd". */
+  today: string;
 };
 
 type Mode = "sheet" | "image";
@@ -79,7 +82,7 @@ async function shrinkImage(file: File): Promise<Blob> {
  * cells) or an image or PDF read by Claude. Everything lands in one review
  * table; nothing is live until "Create N classes".
  */
-export function ImportPanel({ studioName, ctx, claudeOn, sheet, changes }: ImportProps) {
+export function ImportPanel({ studioName, ctx, claudeOn, sheet, changes, today }: ImportProps) {
   const { open, close, setToast } = useStudioPanels();
   const [mode, setMode] = useState<Mode>("sheet");
   const [url, setUrl] = useState("");
@@ -96,6 +99,9 @@ export function ImportPanel({ studioName, ctx, claudeOn, sheet, changes }: Impor
   const [dragOver, setDragOver] = useState(false);
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
+  // When the timetable runs, e.g. a term. Blank: from now, for the usual weeks ahead.
+  const [runsFrom, setRunsFrom] = useState("");
+  const [runsUntil, setRunsUntil] = useState("");
 
   const venueOpts = useMemo(() => [{ id: "studio", name: studioName }, ...ctx.venues.map((v) => ({ id: v.id, name: v.name }))], [studioName, ctx.venues]);
   const styleOpts = useMemo(() => [...new Set([...ctx.styles, ...DANCE_STYLES])], [ctx.styles]);
@@ -123,6 +129,8 @@ export function ImportPanel({ studioName, ctx, claudeOn, sheet, changes }: Impor
     setSheetMeta(null);
     setPaste("");
     setError(null);
+    setRunsFrom("");
+    setRunsUntil("");
   };
   const updRow = (key: string, patch: Partial<ReviewRow>) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch, check: r.check.filter((f) => !(f in patch)) } : r)));
@@ -194,7 +202,12 @@ export function ImportPanel({ studioName, ctx, claudeOn, sheet, changes }: Impor
 
   const included = rows.filter((r) => r.include);
   const blocked = included.filter((r) => rowBlockers(r, ctx).length);
-  const canCreate = included.length > 0 && blocked.length === 0;
+  // A note every row carries (e.g. the only teacher put down for all of them)
+  // is said once above the table instead of on each row.
+  const sharedNotes = rows.length >= 3 ? rows[0].notes.filter((n) => rows.every((r) => r.notes.includes(n))) : [];
+  const runWindow = runsFrom || runsUntil ? { from: runsFrom || today, until: runsUntil } : null;
+  const windowError = runWindow ? windowProblem(runWindow, today) : null;
+  const canCreate = included.length > 0 && blocked.length === 0 && !windowError;
 
   const create = () => {
     if (!canCreate) return;
@@ -205,7 +218,7 @@ export function ImportPanel({ studioName, ctx, claudeOn, sheet, changes }: Impor
           : source === "image" && imageRun
             ? { kind: "IMAGE" as const, name: imageRun.name, runId: imageRun.runId }
             : { kind: "PASTE" as const, name: "Pasted timetable", mapping, headers: table?.[0] ?? [] };
-      const r = await createImportedClassesAction({ rows, source: src });
+      const r = await createImportedClassesAction({ rows, source: { ...src, window: runWindow } });
       if (!r.ok) return setError(r.error);
       setToast(r.message);
       reset();
@@ -539,6 +552,23 @@ export function ImportPanel({ studioName, ctx, claudeOn, sheet, changes }: Impor
               {reviewSummary(rows)}
             </p>
           </div>
+          <fieldset style={{ border: 0, margin: 0, padding: 0, display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 12 }}>
+            <legend style={{ fontWeight: 800, fontSize: 15, padding: 0, marginBottom: 8 }}>When does this timetable run?</legend>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>From</span>
+              <input className="su-fld" type="date" min={today} value={runsFrom} onChange={(e) => setRunsFrom(e.target.value)} style={{ height: 46 }} />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>Until</span>
+              <input className="su-fld" type="date" min={runsFrom || today} value={runsUntil} onChange={(e) => setRunsUntil(e.target.value)} style={{ height: 46 }} />
+            </label>
+            <span className={windowError ? "sd-err" : "sd-hint"} style={{ flex: "1 1 220px", paddingBottom: 12 }}>
+              {windowError ??
+                (runWindow
+                  ? "Classes are scheduled on these dates only. Repeating ones run every week (or fortnight) in between."
+                  : "For a term, add its dates. Left blank, classes start this week and are scheduled 12 weeks ahead.")}
+            </span>
+          </fieldset>
           <div style={{ display: "flex", gap: 16, fontSize: 13 }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <span aria-hidden style={{ width: 14, height: 14, borderRadius: 4, background: WARN_BG, border: `1.5px solid ${WARN_BORDER}` }} /> Check this
@@ -547,6 +577,7 @@ export function ImportPanel({ studioName, ctx, claudeOn, sheet, changes }: Impor
               <span aria-hidden style={{ width: 14, height: 14, borderRadius: 4, background: ERR_BG, border: `1.5px solid ${ERR_BORDER}` }} /> Needed
             </span>
           </div>
+          {sharedNotes.length > 0 && <p className="sd-hint" style={{ margin: 0 }}>{`Every row: ${sharedNotes.join(" ")}`}</p>}
           <div className="sd-card sd-scroll-x">
             <table className="sd-tbl" style={{ fontSize: 14 }}>
               <thead>
@@ -647,7 +678,7 @@ export function ImportPanel({ studioName, ctx, claudeOn, sheet, changes }: Impor
                       </td>
                       <td style={{ minWidth: 240, maxWidth: 360 }}>
                         <span className={blockers.length ? "sd-err" : "sd-hint"} style={{ fontSize: 13 }}>
-                          {[...blockers, ...r.notes.filter((n) => !blockers.some((b) => b.includes(n)))].join(" ") || "Looks good."}
+                          {[...blockers, ...r.notes.filter((n) => !sharedNotes.includes(n) && !blockers.some((b) => b.includes(n)))].join(" ") || "Looks good."}
                         </span>
                       </td>
                     </tr>
@@ -667,7 +698,11 @@ export function ImportPanel({ studioName, ctx, claudeOn, sheet, changes }: Impor
             </button>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
               <span className="sd-hint">
-                {blocked.length ? `${blocked.length} selected ${blocked.length === 1 ? "class needs" : "classes need"} the red cells filled in.` : ""}
+                {blocked.length
+                  ? `${blocked.length} selected ${blocked.length === 1 ? "class needs" : "classes need"} the red cells filled in.`
+                  : windowError
+                    ? "Fix the dates above."
+                    : ""}
               </span>
               <button
                 type="button"

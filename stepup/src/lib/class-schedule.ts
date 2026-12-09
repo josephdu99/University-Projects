@@ -41,13 +41,48 @@ export function sessionDates(first: string, repeat: RepeatId): string[] {
   return Array.from({ length: count }, (_, i) => addDaysToDateString(first, i * step));
 }
 
+/**
+ * When a timetable runs, as dates in the studio's zone ("yyyy-MM-dd"): a
+ * term, say. Classes in it are scheduled from `from` (or today, if that's
+ * later) through `until`, instead of the usual weeks ahead.
+ */
+export type RunWindow = { from: string; until: string };
+
+/** The longest a run window may be. A year of weekly classes is plenty. */
+export const MAX_WINDOW_DAYS = 371;
+
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** What's wrong with a run window, or null. */
+export function windowProblem(w: RunWindow, today: string): string | null {
+  if (!DATE_KEY.test(w.from) || !DATE_KEY.test(w.until)) return "Pick the dates the timetable runs from and until.";
+  if (w.until < w.from) return "The end date is before the start date.";
+  if (w.until < today) return "That timetable has already finished. Pick dates that haven't passed.";
+  const days = (Date.parse(`${w.until}T00:00:00Z`) - Date.parse(`${w.from}T00:00:00Z`)) / 86_400_000;
+  if (days > MAX_WINDOW_DAYS) return "Keep it to a year or less.";
+  return null;
+}
+
 export function sessionStarts(
   now: Date,
   day: DayId,
   time: string,
   repeat: RepeatId,
   timeZone: string,
+  window?: RunWindow | null,
 ): Date[] {
-  const first = firstSessionDate(now, day, time, timeZone);
-  return sessionDates(first, repeat).map((d) => zonedDateTimeToUtc(d, time, timeZone));
+  if (!window) {
+    const first = firstSessionDate(now, day, time, timeZone);
+    return sessionDates(first, repeat).map((d) => zonedDateTimeToUtc(d, time, timeZone));
+  }
+  // From the window's first day, or now if the window has already begun.
+  const today = dateKeyInTimeZone(now, timeZone);
+  const from = window.from > today ? zonedDateTimeToUtc(window.from, "00:00", timeZone) : now;
+  const first = firstSessionDate(from, day, time, timeZone);
+  if (first > window.until) return [];
+  if (repeat === "once") return [zonedDateTimeToUtc(first, time, timeZone)];
+  const step = repeat === "weekly" ? 7 : 14;
+  const dates: string[] = [];
+  for (let d = first; d <= window.until && dates.length < 60; d = addDaysToDateString(d, step)) dates.push(d);
+  return dates.map((d) => zonedDateTimeToUtc(d, time, timeZone));
 }

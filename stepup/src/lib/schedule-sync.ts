@@ -5,7 +5,7 @@ import { appUrl } from "@/lib/email";
 import { sendClassRescheduled } from "@/lib/email-studio";
 import { sendSms } from "@/lib/sms";
 import { DAYS, type DayId } from "@/lib/class-form";
-import { sessionStarts } from "@/lib/class-schedule";
+import { sessionStarts, type RunWindow } from "@/lib/class-schedule";
 import { createStudioClass } from "@/lib/studio-classes";
 import { BLANK_STUDIO_CLASS, studioClassProblems, type StudioClassDraft } from "@/lib/studio-class-form";
 import { templateFor } from "@/lib/class-templates";
@@ -150,7 +150,16 @@ export type SourceInput = {
   hash?: string | null;
   /** An image run already logged, to mark as published. */
   runId?: string | null;
+  /** When the timetable runs (a term), if not from now for the usual weeks ahead. */
+  window?: RunWindow | null;
 };
+
+/** A source's saved run window, if it has one. */
+export function windowOf(src: { runsFrom: string | null; runsUntil: string | null } | null | undefined): RunWindow | null {
+  return src?.runsFrom && src.runsUntil ? { from: src.runsFrom, until: src.runsUntil } : null;
+}
+
+const longDate = (key: string) => new Date(`${key}T12:00:00Z`).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function draftFor(r: ReviewRow, templates: { style: string; scale: string; description: string; bring: string[]; plan: string }[]): StudioClassDraft {
   const tpl = templateFor(r.style, r.level || "BEGINNER", templates);
@@ -188,6 +197,7 @@ async function createFromRow(
   templates: Parameters<typeof draftFor>[1],
   sourceId: string,
   now: Date,
+  window: RunWindow | null = null,
 ): Promise<{ ok: true; seriesId: string | null } | { ok: false; why: string }> {
   const blockers = rowBlockers(r, ctx);
   if (blockers.length) return { ok: false, why: blockers.join(" ") };
@@ -198,11 +208,14 @@ async function createFromRow(
   if (problems.length) return { ok: false, why: `Still needed: ${problems.join(", ")}.` };
   const venue = await venueFor(studio, d.venue);
   if (!venue) return { ok: false, why: "Pick a venue." };
+  if (window && sessionStarts(now, d.days[0], d.time, d.repeat, studio.timezone, window).length === 0) {
+    return { ok: false, why: `No ${DAYS.find((x) => x.id === d.days[0])?.long ?? "day"} left between ${longDate(window.from)} and ${longDate(window.until)}.` };
+  }
   const made = await db.$transaction(async (tx) => {
     const m = await createStudioClass(
       tx,
       d,
-      { hostId: studio.ownerId, studioId: studio.id, teacherMemberId: teacher!.id, timezone: studio.timezone, venue, room: venue.id ? null : r.room },
+      { hostId: studio.ownerId, studioId: studio.id, teacherMemberId: teacher!.id, timezone: studio.timezone, venue, room: venue.id ? null : r.room, window },
       now,
     );
     if (m.seriesId) {
@@ -239,22 +252,30 @@ export async function publishRows(studio: StudioLite, rows: ReviewRow[], source:
       lastError: null,
       activatedAt: now,
       autoSync: true,
+      runsFrom: source.window?.from ?? null,
+      runsUntil: source.window?.until ?? null,
     };
     sourceId = existing
       ? (await db.scheduleSource.update({ where: { id: existing.id }, data })).id
       : (await db.scheduleSource.create({ data: { ...data, kind: "SHEET_CSV", studioId: studio.id } })).id;
   } else if (source.runId) {
     const run = await db.importRun.findFirst({ where: { id: source.runId, source: { studioId: studio.id } }, select: { sourceId: true } });
-    sourceId = run?.sourceId ?? (await db.scheduleSource.create({ data: { kind: source.kind, name: source.name.slice(0, 120), studioId: studio.id, activatedAt: now } })).id;
+    const win = { runsFrom: source.window?.from ?? null, runsUntil: source.window?.until ?? null };
+    if (run) await db.scheduleSource.update({ where: { id: run.sourceId }, data: win });
+    sourceId = run?.sourceId ?? (await db.scheduleSource.create({ data: { kind: source.kind, name: source.name.slice(0, 120), studioId: studio.id, activatedAt: now, ...win } })).id;
   } else {
-    sourceId = (await db.scheduleSource.create({ data: { kind: source.kind, name: source.name.slice(0, 120), studioId: studio.id, activatedAt: now } })).id;
+    sourceId = (
+      await db.scheduleSource.create({
+        data: { kind: source.kind, name: source.name.slice(0, 120), studioId: studio.id, activatedAt: now, runsFrom: source.window?.from ?? null, runsUntil: source.window?.until ?? null },
+      })
+    ).id;
   }
 
   const created: string[] = [];
   const skipped: { title: string; why: string }[] = [];
   const logRows: Prisma.ImportRowCreateManyRunInput[] = [];
   for (const r of included) {
-    const res = await createFromRow(studio, r, ctx, templates, sourceId, now).catch((err) => {
+    const res = await createFromRow(studio, r, ctx, templates, sourceId, now, source.window ?? null).catch((err) => {
       logError("import.createRow", err, { studioId: studio.id });
       return { ok: false as const, why: "We couldn't save this one. Try again." };
     });
@@ -315,7 +336,10 @@ export async function applyRow(
   const now = opts.now ?? new Date();
   const series = await db.classSeries.findUnique({
     where: { id: seriesId },
-    include: { sessions: { where: { startTime: { gte: now }, cancelledAt: null }, select: SESSION_SELECT, orderBy: { startTime: "asc" } } },
+    include: {
+      sessions: { where: { startTime: { gte: now }, cancelledAt: null }, select: SESSION_SELECT, orderBy: { startTime: "asc" } },
+      scheduleSource: { select: { runsFrom: true, runsUntil: true } },
+    },
   });
   if (!series) return "That class no longer exists.";
   const prev = (series.importRow ?? {}) as Partial<AppliedRow>;
@@ -362,7 +386,7 @@ export async function applyRow(
         await tx.danceClass.update({ where: { id: s.id }, data: { ...common, room: venue?.id ? null : row.room || null, startTime: newStart, venueChangedAt: now } });
         moved.push({ id: s.id, title: s.title, oldStart: s.startTime, newStart, emails: s.bookings.map((b) => b.user.email).filter(Boolean), phones: s.bookings.map((b) => b.user.phone) });
       }
-      const starts = sessionStarts(now, row.day as DayId, row.time, row.repeat, tz).filter((d) => !keptDates.has(toFormFields(d, tz).date));
+      const starts = sessionStarts(now, row.day as DayId, row.time, row.repeat, tz, windowOf(series.scheduleSource)).filter((d) => !keptDates.has(toFormFields(d, tz).date));
       const template = await tx.danceClass.findFirst({ where: { seriesId }, orderBy: { startTime: "desc" } });
       if (template && starts.length) {
         const { id: _id, createdAt: _c, updatedAt: _u, cancelledAt: _x, cancelledReason: _r, venueChangedAt: _v, teacherListSentAt: _t, checkInCode: _k, ...base } = template;
@@ -496,7 +520,7 @@ export async function syncSheets(opts: { studioId?: string; now?: Date; fetcher?
 }
 
 async function syncOne(
-  src: { id: string; url: string | null; mapping: Prisma.JsonValue; lastHash: string | null; studioId: string },
+  src: { id: string; url: string | null; mapping: Prisma.JsonValue; lastHash: string | null; studioId: string; runsFrom: string | null; runsUntil: string | null },
   studio: StudioLite,
   now: Date,
   fetcher?: Fetcher,
@@ -530,7 +554,7 @@ async function syncOne(
   const result = { ...base };
   for (const r of diff.added) {
     if (!r.include) continue;
-    const res = await createFromRow(studio, r, ctx, templates, src.id, now);
+    const res = await createFromRow(studio, r, ctx, templates, src.id, now, windowOf(src));
     if (res.ok) result.added++;
     else notes.push(`${r.title || "A row"}: ${res.why}`);
   }

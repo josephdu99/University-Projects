@@ -956,6 +956,10 @@ model ScheduleSource {
   // are synced, so an abandoned review never publishes anything by itself.
   activatedAt DateTime?
   // SHA-256 of the last CSV fetched: unchanged means nothing else is written.
+  // When the timetable runs, as dates in the studio's zone ("yyyy-MM-dd"),
+  // e.g. a term. Classes it makes, now and on later syncs, stay inside it.
+  runsFrom  String?
+  runsUntil String?
   lastHash     String?
   lastSyncedAt DateTime?
   lastError    String?

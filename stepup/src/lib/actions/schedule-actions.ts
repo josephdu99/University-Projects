@@ -10,6 +10,8 @@ import { claudeConfigured, proposeMapping } from "@/lib/schedule-claude";
 import { approveChange, fetchSheetCsv, ignoreChange, publishRows, syncSheets, tableWithMapping } from "@/lib/schedule-sync";
 import { IMPORT_FIELDS, guessMapping, isSheetUrl, mappedCount, type ColumnMapping, type ReviewRow } from "@/lib/schedule-import";
 import { logError } from "@/lib/logger";
+import { windowProblem } from "@/lib/class-schedule";
+import { dateKeyInTimeZone } from "@/lib/time";
 
 export type Done = { ok: true; message: string } | { ok: false; error: string };
 export type TableRead =
@@ -72,7 +74,7 @@ const RowSchema = z.object({
   level: z.enum(["", "ABSOLUTE_BEGINNER", "BEGINNER", "IMPROVER", "INTERMEDIATE", "ADVANCED"]),
   day: z.enum(["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]),
   time: z.string().max(5),
-  dur: z.enum(["45", "60", "75", "90"]),
+  dur: z.enum(["45", "60", "75", "90", "120"]),
   teacher: z.string().max(40),
   venue: z.string().max(40),
   room: z.string().max(40),
@@ -97,6 +99,7 @@ const PublishSchema = z.object({
     headers: z.array(z.string().max(120)).max(60).optional(),
     hash: z.string().max(80).nullable().optional(),
     runId: z.string().max(40).nullable().optional(),
+    window: z.object({ from: z.string().max(10), until: z.string().max(10) }).nullable().optional(),
   }),
 });
 
@@ -108,6 +111,10 @@ export async function createImportedClassesAction(payload: unknown): Promise<Don
   if (!parsed.success) return { ok: false, error: "Something in the table didn't come through. Try again." };
   const { rows, source } = parsed.data;
   if (source.kind === "SHEET_CSV" && !(source.url && isSheetUrl(source.url))) return { ok: false, error: "That isn’t a Google Sheets link." };
+  if (source.window) {
+    const problem = windowProblem(source.window, dateKeyInTimeZone(new Date(), studio.timezone));
+    if (problem) return { ok: false, error: problem };
+  }
   const mapping = Object.fromEntries(Object.entries(source.mapping ?? {}).filter(([k]) => IMPORT_FIELDS.some((f) => f.id === k))) as ColumnMapping;
   let res;
   try {

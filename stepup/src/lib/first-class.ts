@@ -64,7 +64,7 @@ export const GOALS: { id: GoalId; label: string; hint: string }[] = [
 
 const LATIN = ["salsa", "bachata", "reggaeton", "kizomba", "tango"];
 const HIP_HOP = ["hip hop", "hiphop", "breaking", "waacking", "house", "heels"];
-const CLASSICAL = ["ballet", "contemporary", "jazz", "flow"];
+const CLASSICAL = ["ballet", "contemporary", "jazz", "flow", "chinese dance", "lyrical"];
 const AFRO = ["afrobeats", "dancehall"];
 
 /**

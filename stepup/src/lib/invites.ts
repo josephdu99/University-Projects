@@ -58,5 +58,5 @@ export function inviteErrorMessage(r: Extract<InviteLookup, { ok: false }>): str
   if (r.reason === "expired") {
     return `That invite has run out. Ask ${r.studio ?? "the studio"} to send you a new one.`;
   }
-  return "We couldn’t find that code. Check your invite, or ask the studio to resend it.";
+  return "We couldn’t find that code. Already joined with it? Log in instead. Otherwise check your invite, or ask the studio to resend it.";
 }

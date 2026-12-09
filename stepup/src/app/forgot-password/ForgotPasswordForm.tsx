@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useKeptActionState } from "@/lib/use-kept-action";
 import { requestPasswordResetAction } from "@/lib/actions/auth-actions";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 
 export function ForgotPasswordForm({ email }: { email?: string }) {
-  const [state, formAction] = useActionState(requestPasswordResetAction, undefined);
+  const [state, formAction, formActionPending] = useKeptActionState(requestPasswordResetAction, undefined);
 
   if (state?.success) {
     return (
@@ -16,7 +16,7 @@ export function ForgotPasswordForm({ email }: { email?: string }) {
   }
 
   return (
-    <form action={formAction} className="mt-6 flex flex-col gap-3">
+    <form onSubmit={formAction} className="mt-6 flex flex-col gap-3">
       <input
         name="email"
         defaultValue={email}
@@ -31,7 +31,7 @@ export function ForgotPasswordForm({ email }: { email?: string }) {
           {state.error}
         </p>
       )}
-      <SubmitButton size="lg" className="w-full" pendingLabel="Sending…">
+      <SubmitButton pending={formActionPending} size="lg" className="w-full" pendingLabel="Sending…">
         Send reset link
       </SubmitButton>
     </form>

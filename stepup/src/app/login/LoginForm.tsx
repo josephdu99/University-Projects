@@ -1,7 +1,7 @@
 "use client";
 
+import { useKeptActionState } from "@/lib/use-kept-action";
 import Link from "next/link";
-import { useActionState } from "react";
 import { loginAction } from "@/lib/actions/auth-actions";
 import { C } from "@/lib/marketing-theme";
 
@@ -26,10 +26,10 @@ const labelStyle: React.CSSProperties = {
 };
 
 export function LoginForm({ next }: { next?: string }) {
-  const [state, formAction, pending] = useActionState(loginAction, undefined);
+  const [state, formAction, pending] = useKeptActionState(loginAction, undefined);
 
   return (
-    <form action={formAction}>
+    <form onSubmit={formAction}>
       {/* Where to land afterwards, e.g. the class the funnel was booking. */}
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <label style={labelStyle} htmlFor="li-email">

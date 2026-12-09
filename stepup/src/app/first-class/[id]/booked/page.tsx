@@ -216,7 +216,7 @@ export default async function BookedPage({
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
               {/* The real .ics route, which checks you hold a live booking. */}
               <a
-                href={`/api/classes/${danceClass.id}/calendar`}
+                href={`/api/classes/${danceClass.id}/calendar${viewer.token ? `?t=${encodeURIComponent(viewer.token)}` : ""}`}
                 style={{
                   fontWeight: 700,
                   fontSize: 16,

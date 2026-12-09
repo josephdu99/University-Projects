@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
+import { useKeptActionState } from "@/lib/use-kept-action";
 import { useRouter } from "next/navigation";
-import { useFormStatus } from "react-dom";
 import { signUpAction } from "@/lib/actions/auth-actions";
 import { C, DISPLAY, CARD_SHADOW } from "@/lib/marketing-theme";
 import type { SignupRole } from "@/lib/roles";
@@ -173,7 +173,7 @@ export function GetStartedFlow({ next }: { next?: string }) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
   const [intent, setIntent] = useState<Intent | null>(null);
-  const [state, formAction] = useActionState(signUpAction, undefined);
+  const [state, formAction, pending] = useKeptActionState(signUpAction, undefined);
 
   // The browser knows the visitor's zone, so scheduling works correctly
   // without asking them for it during signup.
@@ -488,7 +488,7 @@ export function GetStartedFlow({ next }: { next?: string }) {
           </div>
 
           <form
-            action={formAction}
+            onSubmit={formAction}
             style={{
               flex: "1 1 400px",
               minWidth: 280,
@@ -607,7 +607,7 @@ export function GetStartedFlow({ next }: { next?: string }) {
               </p>
             )}
 
-            <SubmitButton label={copy.submitLabel} />
+            <SubmitButton label={copy.submitLabel} pending={pending} />
 
             <div
               style={{
@@ -647,8 +647,7 @@ function Dot({ active }: { active?: boolean }) {
   );
 }
 
-function SubmitButton({ label }: { label: string }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ label, pending }: { label: string; pending: boolean }) {
 
   return (
     <button

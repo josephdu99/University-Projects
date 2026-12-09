@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeptActionState } from "@/lib/use-kept-action";
 import { useActionState, useState, useTransition } from "react";
 import {
   addStudioPhotoAction,
@@ -38,14 +39,14 @@ export function ProfileDraftForm({
 }) {
   const [text, setText] = useState(bio);
   const [picked, setPicked] = useState<string[]>(styles);
-  const [state, save, pending] = useActionState(saveProfileAction, undefined);
+  const [state, save, pending] = useKeptActionState(saveProfileAction, undefined);
   const [photoState, addPhoto, adding] = useActionState(addStudioPhotoAction, undefined);
   const [removing, startRemove] = useTransition();
   const [removeResult, setRemoveResult] = useState<Result>(undefined);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <form action={save} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <form onSubmit={save} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>Bio</span>
           <textarea className="su-fld" name="bio" maxLength={280} value={text} onChange={(e) => setText(e.target.value)} />
@@ -67,7 +68,7 @@ export function ProfileDraftForm({
           ))}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-          {!approved || hasDraft ? (
+          {hasDraft ? (
             <>
               <button type="submit" name="approve" value="on" className="sd-btn" disabled={pending}>
                 {pending ? "Publishing…" : "Approve and publish"}
@@ -75,7 +76,9 @@ export function ProfileDraftForm({
               <span className="sd-hint">Edit anything here first if you like.</span>
             </>
           ) : (
-            <button type="submit" className="sd-btn" disabled={pending}>
+            // Saving the studio's own words also approves the profile, the
+            // first time, since there's no StepUp draft to look over.
+            <button type="submit" name={approved ? undefined : "approve"} value={approved ? undefined : "on"} className="sd-btn" disabled={pending}>
               {pending ? "Saving…" : "Save profile"}
             </button>
           )}
@@ -148,9 +151,9 @@ export function LevelsForm({ levels }: { levels: { name: string; scale: string }
     levels.length ? levels.map((l, i) => ({ key: i, ...l })) : [{ key: 0, name: "", scale: "ABSOLUTE_BEGINNER" }],
   );
   const [nextKey, setNextKey] = useState(levels.length + 1);
-  const [state, save, pending] = useActionState(saveLevelsAction, undefined);
+  const [state, save, pending] = useKeptActionState(saveLevelsAction, undefined);
   return (
-    <form action={save} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <form onSubmit={save} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div className="sd-scroll-x">
         <table className="sd-tbl">
           <thead>
@@ -235,10 +238,10 @@ export function TemplatesForm({ styles, saved }: { styles: readonly string[]; sa
   const [style, setStyle] = useState(styles[0] ?? "Salsa");
   const [scale, setScale] = useState("BEGINNER");
   const t = templateFor(style, scale, saved);
-  const [state, save, pending] = useActionState(saveTemplateAction, undefined);
+  const [state, save, pending] = useKeptActionState(saveTemplateAction, undefined);
   const k = `${style}|${scale}|${t.saved ? "s" : "d"}`;
   return (
-    <form action={save} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <form onSubmit={save} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12 }}>
         <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>Style</span>
@@ -288,7 +291,7 @@ function TemplateBring({ initial, style }: { initial: string[]; style: string })
 }
 
 export function VenuesForm({ venues }: { venues: { id: string; name: string; address: string; removable: boolean }[] }) {
-  const [state, add, pending] = useActionState(addVenueAction, undefined);
+  const [state, add, pending] = useKeptActionState(addVenueAction, undefined, (s) => Boolean(s?.ok));
   const [removing, start] = useTransition();
   const [removeResult, setRemoveResult] = useState<Result>(undefined);
   return (
@@ -319,7 +322,7 @@ export function VenuesForm({ venues }: { venues: { id: string; name: string; add
         ))}
       </ul>
       <ResultLine r={removeResult && !removeResult.ok ? removeResult : undefined} />
-      <form action={add} style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 10 }}>
+      <form onSubmit={add} style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: 10 }}>
         <label style={{ display: "flex", flexDirection: "column", gap: 6, flex: "1 1 200px" }}>
           <span style={{ fontSize: 13, fontWeight: 700 }}>Venue name</span>
           <input className="su-fld" name="name" maxLength={VENUE_NAME_MAX} placeholder="Redfern Town Hall" required />

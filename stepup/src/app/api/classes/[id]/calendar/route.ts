@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/session";
+import { getSessionUser } from "@/lib/session";
+import { resolveBookingViewer } from "@/lib/guest-session";
 import { publicName } from "@/lib/roles";
 
 /**
@@ -8,40 +9,40 @@ import { publicName } from "@/lib/roles";
  * rather than a button that does nothing.
  *
  * Gated on having a live booking: the file carries the online joining link,
- * which is not something a stranger with the class id should be handed.
+ * which is not something a stranger with the class id should be handed. A
+ * signed-in dancer is checked by their session; somebody who booked without
+ * an account, by the link in their confirmation (`?t=`).
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const user = await requireUser();
   const { id } = await params;
-
-  const booking = await db.booking.findFirst({
-    where: {
-      userId: user.id,
-      classId: id,
-      status: { in: ["BOOKED", "ATTENDED", "PENDING_PAYMENT", "WAITLISTED"] },
-    },
-    include: {
-      class: {
-        include: {
-          studio: { select: { name: true, address: true, city: true } },
-          host: { select: { name: true, displayName: true } },
-        },
-      },
-    },
-  });
-
-  if (!booking) {
+  const t = new URL(request.url).searchParams.get("t") ?? undefined;
+  const viewer = await resolveBookingViewer(id, t);
+  if (!viewer) {
+    if (!t && !(await getSessionUser())) {
+      return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(`/api/classes/${id}/calendar`)}`, request.url));
+    }
     return NextResponse.json({ error: "No booking for this class." }, { status: 404 });
   }
 
-  const c = booking.class;
+  const c = await db.danceClass.findUniqueOrThrow({
+    where: { id },
+    include: {
+      studio: { select: { name: true, address: true, city: true } },
+      venue: { select: { name: true } },
+      host: { select: { name: true, displayName: true } },
+    },
+  });
   const end = new Date(c.startTime.getTime() + c.durationMin * 60_000);
-  const location = c.studio
-    ? [c.studio.name, c.studio.address, c.studio.city].filter(Boolean).join(", ")
-    : (c.onlineLink ?? "Online");
+  // Where the class actually is: its own venue and room, else the studio.
+  const location =
+    c.format === "ONLINE"
+      ? (c.onlineLink ?? "Online")
+      : [c.venue?.name ?? c.studio?.name, c.location ?? (c.studio ? `${c.studio.address}, ${c.studio.city}` : null), c.room]
+          .filter(Boolean)
+          .join(", ") || "In person";
 
   const body = [
     "BEGIN:VCALENDAR",

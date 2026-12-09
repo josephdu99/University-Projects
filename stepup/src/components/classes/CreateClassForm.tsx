@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useKeptActionState } from "@/lib/use-kept-action";
+import {useState} from "react";
 import { createClassAction } from "@/lib/actions/class-actions";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { DANCE_LEVELS, LEVEL_LABEL } from "@/lib/roles";
@@ -34,14 +35,14 @@ export function CreateClassForm({
   canCharge: boolean;
   defaults?: ClassDefaults;
 }) {
-  const [state, formAction] = useActionState(createClassAction, undefined);
+  const [state, formAction, formActionPending] = useKeptActionState(createClassAction, undefined);
   const [format, setFormat] = useState<"IN_PERSON" | "ONLINE">(
     fixedFormat ?? defaults?.format ?? "IN_PERSON"
   );
   const [repeats, setRepeats] = useState(false);
 
   return (
-      <form action={formAction} className="flex flex-col gap-3">
+      <form onSubmit={formAction} className="flex flex-col gap-3">
         <input
           name="title"
           required
@@ -235,7 +236,7 @@ export function CreateClassForm({
           </p>
         )}
 
-        <SubmitButton className="w-full" pendingLabel="Publishing…">
+        <SubmitButton pending={formActionPending} className="w-full" pendingLabel="Publishing…">
           Publish class
         </SubmitButton>
       </form>

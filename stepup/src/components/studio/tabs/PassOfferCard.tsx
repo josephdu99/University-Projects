@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useKeptActionState } from "@/lib/use-kept-action";
+import {useState} from "react";
 import { archivePassAction, savePassAction, sendPassOfferAction } from "@/lib/actions/studio-admin-actions";
 import { money } from "@/lib/statement";
 import { ResultLine } from "./TabTitle";
@@ -40,8 +41,8 @@ export function PassOfferCard({
   const [message, setMessage] = useState(saved.message ?? defaultMessage(studioName, pass));
   const [touched, setTouched] = useState(Boolean(saved.message));
   const [auto, setAuto] = useState(saved.auto);
-  const [sendState, send, sending] = useActionState(sendPassOfferAction, undefined);
-  const [passState, addPass, adding] = useActionState(savePassAction, undefined);
+  const [sendState, send, sending] = useKeptActionState(sendPassOfferAction, undefined);
+  const [passState, addPass, adding] = useKeptActionState(savePassAction, undefined, (s) => Boolean(s?.ok));
   const [adding2, setAdding2] = useState(passes.length === 0);
   const count = audience === "FIRST" ? firstCount : allCount;
 
@@ -51,7 +52,7 @@ export function PassOfferCard({
         Send your own pass offer
       </h2>
       {passes.length > 0 && (
-        <form action={send} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <form onSubmit={send} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12 }}>
             <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <span style={{ fontSize: 13, fontWeight: 700 }}>Pass</span>
@@ -139,7 +140,7 @@ export function PassOfferCard({
       )}
 
       {adding2 && (
-        <form action={addPass} style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 18px", borderRadius: 18, background: "oklch(96% 0.01 70)" }}>
+        <form onSubmit={addPass} style={{ display: "flex", flexDirection: "column", gap: 10, padding: "16px 18px", borderRadius: 18, background: "oklch(96% 0.01 70)" }}>
           <div style={{ fontWeight: 700 }}>{passes.length ? "Add a pass" : "First, add the pass you sell"}</div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10 }}>
             <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>

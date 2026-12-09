@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useKeptActionState } from "@/lib/use-kept-action";
 import Link from "next/link";
 import { bookAsGuestAction } from "@/lib/actions/guest-actions";
 import { C, DISPLAY } from "@/lib/marketing-theme";
@@ -45,14 +45,14 @@ export function GuestCheckoutForm({
   needs: CheckoutNeeds;
   policyLine: string;
 }) {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useKeptActionState(
     bookAsGuestAction,
     undefined,
   );
 
   return (
     <form
-      action={formAction}
+      onSubmit={formAction}
       style={{ display: "flex", flexDirection: "column", gap: 14 }}
     >
       <input type="hidden" name="classId" value={classId} />

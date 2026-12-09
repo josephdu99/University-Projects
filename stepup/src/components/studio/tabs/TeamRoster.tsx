@@ -31,7 +31,13 @@ function WwccForm({ m }: { m: RosterMember }) {
   const [pending, start] = useTransition();
   if (!open) {
     return (
-      <button type="button" className="sd-btn-ghost" style={{ padding: "7px 14px", fontSize: 13.5 }} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="sd-btn-ghost"
+        style={{ padding: "7px 14px", fontSize: 13.5 }}
+        aria-label={`${m.wwcc.verified ? "Update the Working With Children Check" : "Add a Working With Children Check"} for ${m.name}`}
+        onClick={() => setOpen(true)}
+      >
         {m.wwcc.verified ? "Update check" : "Add Working With Children Check"}
       </button>
     );

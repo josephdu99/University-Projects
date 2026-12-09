@@ -1,7 +1,7 @@
 "use client";
 
+import { useKeptActionState } from "@/lib/use-kept-action";
 import Link from "next/link";
-import { useActionState } from "react";
 import { resetPasswordAction } from "@/lib/actions/auth-actions";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 
@@ -9,7 +9,7 @@ const inputClass =
   "rounded-xl border border-border bg-surface px-4 py-3 text-sm outline-none focus:border-brand";
 
 export function ResetPasswordForm({ token }: { token: string }) {
-  const [state, formAction] = useActionState(resetPasswordAction, undefined);
+  const [state, formAction, formActionPending] = useKeptActionState(resetPasswordAction, undefined);
 
   if (state?.success) {
     return (
@@ -25,7 +25,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <form action={formAction} className="mt-6 flex flex-col gap-3">
+    <form onSubmit={formAction} className="mt-6 flex flex-col gap-3">
       <input type="hidden" name="token" value={token} />
       <input
         name="password"
@@ -49,7 +49,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           {state.error}
         </p>
       )}
-      <SubmitButton size="lg" className="w-full" pendingLabel="Updating…">
+      <SubmitButton pending={formActionPending} size="lg" className="w-full" pendingLabel="Updating…">
         Update password
       </SubmitButton>
     </form>

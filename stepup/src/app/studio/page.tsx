@@ -173,6 +173,14 @@ export default async function StudioDashboardPage({
 
   return (
     <>
+      {studio.suspendedAt && (
+        <div
+          role="alert"
+          style={{ marginBottom: 16, padding: "16px 20px", borderRadius: 18, background: "oklch(94% 0.05 30)", color: "oklch(35% 0.12 30)", fontWeight: 600 }}
+        >
+          StepUp has paused your studio. Your classes are hidden from students and nobody can book them. Reply to any StepUp email to sort it out.
+        </div>
+      )}
       <div style={{ marginBottom: 20 }}>
         <VerifyBanner verified={user.verified} />
       </div>

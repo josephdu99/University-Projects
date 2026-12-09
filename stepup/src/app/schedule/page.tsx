@@ -68,7 +68,7 @@ export default async function SchedulePage({
           style={{ margin: "0 0 20px", padding: "14px 20px", borderRadius: 16, background: "oklch(95% 0.012 70)", fontSize: 14.5, fontWeight: 600 }}
         >
           {course === "full"
-            ? "Course enrolment cancelled. Anything you paid is on its way back to your card."
+            ? "Course enrolment cancelled. If you paid, the money is on its way back to your card."
             : course === "credit"
               ? "Course enrolment cancelled. It was after the free cancellation cut-off, so you have credit at the studio instead of a refund."
               : "Course enrolment cancelled. It was after the free cancellation cut-off, so there's nothing back this time."}
@@ -652,7 +652,9 @@ function NextClassHero({
           >
             {phase === "now"
               ? "This class has started"
-              : cutoffShort(c.startTime, c.timezone, effectivePolicy(c.cancelPolicy, c.studio?.cancelPolicy))}
+              : booking.status === "WAITLISTED"
+                ? "You can leave the waitlist any time."
+                : cutoffShort(c.startTime, c.timezone, effectivePolicy(c.cancelPolicy, c.studio?.cancelPolicy))}
           </div>
         </div>
       </div>

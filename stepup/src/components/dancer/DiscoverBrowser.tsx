@@ -22,8 +22,11 @@ export type DiscoverClass = {
   length: string;
   price: string;
   booked: number;
+  /** StepUp spots, not the whole room. */
   capacity: number;
   bookingStatus: string | null;
+  /** Where "Book" goes when one tap can't do it (a role to pick, terms, a payment), else null. */
+  checkout: string | null;
 };
 
 type Filters = { format: string; style: string; city: string; q: string };
@@ -54,11 +57,14 @@ export function DiscoverBrowser({
   styles,
   cities,
   initial,
+  signedIn = true,
 }: {
   classes: DiscoverClass[];
   styles: string[];
   cities: string[];
   initial: Filters;
+  /** Visitors browse, then book through the class page. */
+  signedIn?: boolean;
 }) {
   const [filters, setFilters] = useState<Filters>(initial);
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
@@ -428,7 +434,7 @@ export function DiscoverBrowser({
         }}
       >
         {results.map((c, i) => (
-          <ClassCard key={c.id} data={c} delay={Math.min(i * 0.05, 0.4)} />
+          <ClassCard key={c.id} data={c} delay={Math.min(i * 0.05, 0.4)} signedIn={signedIn} />
         ))}
 
         {results.length === 0 && (
@@ -479,7 +485,7 @@ export function DiscoverBrowser({
   );
 }
 
-function ClassCard({ data, delay }: { data: DiscoverClass; delay: number }) {
+function ClassCard({ data, delay, signedIn }: { data: DiscoverClass; delay: number; signedIn: boolean }) {
   const left = data.capacity - data.booked;
   const tight = left <= 5;
   const full = left <= 0;
@@ -575,7 +581,7 @@ function ClassCard({ data, delay }: { data: DiscoverClass; delay: number }) {
       </div>
 
       <h2 style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 20, letterSpacing: "-0.01em", margin: "0 0 10px" }}>
-        <Link href={`/classes/${data.id}`} style={{ color: "inherit", textDecoration: "none" }}>
+        <Link href={signedIn ? `/classes/${data.id}` : `/first-class/${data.id}`} style={{ color: "inherit", textDecoration: "none" }}>
           {data.title}
         </Link>
       </h2>
@@ -695,14 +701,14 @@ function ClassCard({ data, delay }: { data: DiscoverClass; delay: number }) {
       </div>
 
       <div style={{ marginTop: "auto" }}>
-        <BookingAction data={data} full={full} />
+        <BookingAction data={data} full={full} signedIn={signedIn} />
       </div>
     </article>
   );
 }
 
 /** Keeps the existing booking states — the design only draws the fresh one. */
-function BookingAction({ data, full }: { data: DiscoverClass; full: boolean }) {
+function BookingAction({ data, full, signedIn }: { data: DiscoverClass; full: boolean; signedIn: boolean }) {
   const done: Record<string, { label: string; bg: string; fg: string }> = {
     BOOKED: { label: "Booked ✓", bg: "oklch(95% 0.05 145)", fg: "oklch(45% 0.13 145)" },
     ATTENDED: { label: "Attended ✓", bg: "oklch(95% 0.05 145)", fg: "oklch(45% 0.13 145)" },
@@ -726,6 +732,29 @@ function BookingAction({ data, full }: { data: DiscoverClass; full: boolean }) {
       >
         {state.label}
       </div>
+    );
+  }
+
+  // A role to pick, terms to accept, a payment, or no account yet: the
+  // class's own checkout asks for exactly what's missing.
+  if (data.checkout) {
+    return (
+      <Link
+        href={data.checkout}
+        style={{
+          display: "block",
+          padding: "13px",
+          borderRadius: 999,
+          textAlign: "center",
+          fontWeight: 700,
+          fontSize: 15,
+          background: C.ink,
+          color: "#fff",
+          textDecoration: "none",
+        }}
+      >
+        {!signedIn ? "See the class" : full ? "Join the waitlist" : "Book my spot"}
+      </Link>
     );
   }
 

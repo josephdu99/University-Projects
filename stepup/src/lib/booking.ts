@@ -62,7 +62,7 @@ const CLASS_FOR_SEATS = {
   priceCents: true,
   studioId: true,
   hostId: true,
-  studio: { select: { name: true } },
+  studio: { select: { name: true, suspendedAt: true } },
 } as const;
 
 type SeatClass = {
@@ -240,6 +240,7 @@ export async function reserveSeat(params: {
           if (c.cancelledAt) return { ok: false, reason: "This class has been cancelled." };
           if (c.startTime < new Date()) return { ok: false, reason: "This class has already started." };
           if (c.listing === "HIDDEN") return { ok: false, reason: "This class isn't booked through StepUp." };
+          if (c.studio?.suspendedAt) return { ok: false, reason: "This studio isn't taking bookings on StepUp right now." };
           if (c.listing === "COURSE") {
             return { ok: false, reason: "This class is part of a course. Enrol in the whole course instead." };
           }

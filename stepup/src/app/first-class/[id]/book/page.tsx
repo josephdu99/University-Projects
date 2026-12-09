@@ -15,7 +15,7 @@ import type { CheckoutNeeds } from "@/components/first-class/CheckoutExtras";
 import { requirementsFor } from "@/lib/booking-extras";
 import { templateSections, termsListLabel } from "@/lib/terms-text";
 import { documentUrl } from "@/lib/documents";
-import { neededSide, roleLimitsOf } from "@/lib/partner-roles";
+import { fitsRole, neededSide, roleLimitsOf } from "@/lib/partner-roles";
 import { cutoffSentence, courseCutoffSentence } from "@/lib/policy-copy";
 import { usableCredit } from "@/lib/cancellation";
 
@@ -74,6 +74,10 @@ export default async function BookPage({
     style: danceClass.style,
     role: req.role,
     needed: limits && limits.rule !== "NONE" ? neededSide(danceClass.roles) : null,
+    full:
+      limits && limits.rule !== "NONE"
+        ? (["LEAD", "FOLLOW", "EITHER"] as const).filter((r) => !fitsRole(limits, danceClass.roles, r))
+        : [],
     roleRule: danceClass.partnerRule,
     askMobile: req.mobile,
     terms: req.terms

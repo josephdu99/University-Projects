@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useKeptActionState } from "@/lib/use-kept-action";
+import {useState} from "react";
 import { useSession } from "next-auth/react";
 import {
   changePasswordAction,
@@ -97,7 +98,7 @@ export function EditProfilePanel({
   const [colour, setColour] = useState(defaults.avatarColor);
   const [name, setName] = useState(defaults.name);
 
-  const [state, formAction] = useActionState(
+  const [state, formAction, formActionPending] = useKeptActionState(
     async (prev: Awaited<ReturnType<typeof updateProfileAction>>, fd: FormData) => {
       const result = await updateProfileAction(prev, fd);
       // Refresh the JWT so the nav name updates without a reload.
@@ -112,7 +113,7 @@ export function EditProfilePanel({
   return (
     <section style={panel}>
       <h2 style={heading}>Edit profile</h2>
-      <form action={formAction}>
+      <form onSubmit={formAction}>
         <input type="hidden" name="avatarColor" value={colour} />
 
         <div
@@ -220,7 +221,7 @@ export function EditProfilePanel({
         <Notice error={state?.error} success={state?.success} />
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
-          <button type="submit" style={primaryBtn}>
+          <button type="submit" style={primaryBtn} disabled={formActionPending}>
             Save changes
           </button>
           <span style={{ fontSize: 13.5, color: "oklch(55% 0.02 60)" }}>
@@ -233,12 +234,12 @@ export function EditProfilePanel({
 }
 
 export function PasswordPanel() {
-  const [state, formAction] = useActionState(changePasswordAction, undefined);
+  const [state, formAction, formActionPending] = useKeptActionState(changePasswordAction, undefined, (s) => Boolean(s && "success" in s && s.success));
 
   return (
     <section style={panel}>
       <h2 style={heading}>Change password</h2>
-      <form action={formAction}>
+      <form onSubmit={formAction}>
         <div
           style={{
             display: "grid",
@@ -294,7 +295,7 @@ export function PasswordPanel() {
 
         <Notice error={state?.error} success={state?.success} />
 
-        <button type="submit" style={outlineBtn}>
+        <button type="submit" style={outlineBtn} disabled={formActionPending}>
           Update password
         </button>
       </form>
@@ -304,7 +305,7 @@ export function PasswordPanel() {
 
 /** The opt-in the leaderboard's "Hide me from boards" link points at. */
 export function VisibilityPanel({ optedIn }: { optedIn: boolean }) {
-  const [state, formAction] = useActionState(
+  const [state, formAction, formActionPending] = useKeptActionState(
     updateLeaderboardVisibilityAction,
     undefined
   );
@@ -320,9 +321,9 @@ export function VisibilityPanel({ optedIn }: { optedIn: boolean }) {
 
       <Notice error={state?.error} success={state?.success} />
 
-      <form action={formAction}>
+      <form onSubmit={formAction}>
         <input type="hidden" name="optIn" value={optedIn ? "false" : "true"} />
-        <button type="submit" style={outlineBtn}>
+        <button type="submit" style={outlineBtn} disabled={formActionPending}>
           {optedIn ? "Hide me from boards" : "Show me on boards"}
         </button>
       </form>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useKeptActionState } from "@/lib/use-kept-action";
+import {useState} from "react";
 import { useSession } from "next-auth/react";
 import { updateProfileAction } from "@/lib/actions/auth-actions";
 import { Card } from "@/components/ui/Card";
@@ -42,7 +43,7 @@ export function ProfileForm({
   useMark?: boolean;
 }) {
   const { update } = useSession();
-  const [state, formAction] = useActionState(
+  const [state, formAction, formActionPending] = useKeptActionState(
     async (prev: Awaited<ReturnType<typeof updateProfileAction>>, fd: FormData) => {
       const result = await updateProfileAction(prev, fd);
       // Refresh the JWT so the nav avatar and name update immediately.
@@ -64,7 +65,7 @@ export function ProfileForm({
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="font-bold text-ink">Edit profile</h2>
-      <form action={formAction} className="flex flex-col gap-3">
+      <form onSubmit={formAction} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-xs text-ink-soft">
           Name
           <input
@@ -182,7 +183,7 @@ export function ProfileForm({
           </p>
         )}
 
-        <SubmitButton size="sm" pendingLabel="Saving…">
+        <SubmitButton pending={formActionPending} size="sm" pendingLabel="Saving…">
           Save changes
         </SubmitButton>
       </form>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useKeptActionState } from "@/lib/use-kept-action";
+import {useState, useTransition} from "react";
 import {
   publishTermsAction,
   setHealthUrlAction,
@@ -63,11 +64,11 @@ export function TermsForm({
     cancellation: current?.cancellation ?? true,
   });
   const [fileName, setFileName] = useState<string | null>(null);
-  const [state, publish, pending] = useActionState(publishTermsAction, undefined);
+  const [state, publish, pending] = useKeptActionState(publishTermsAction, undefined);
   const sections = templateSections(parts, policy);
 
   return (
-    <form action={publish} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <form onSubmit={publish} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 10 }}>
         {(
           [
@@ -140,9 +141,9 @@ export function TermsForm({
 }
 
 export function HealthLinkForm({ url }: { url: string | null }) {
-  const [state, save, pending] = useActionState(setHealthUrlAction, undefined);
+  const [state, save, pending] = useKeptActionState(setHealthUrlAction, undefined);
   return (
-    <form action={save} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+    <form onSubmit={save} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <span style={{ fontSize: 13, fontWeight: 700 }}>Health or injury form (optional link)</span>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

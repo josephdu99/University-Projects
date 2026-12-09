@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useKeptActionState } from "@/lib/use-kept-action";
 import { bookClassAction } from "@/lib/actions/class-actions";
 import { C, DISPLAY } from "@/lib/marketing-theme";
 import { CheckoutExtras, type CheckoutNeeds } from "./CheckoutExtras";
@@ -37,13 +37,13 @@ export function BookForm({
   /** Credit at this studio that covers the class, if any. */
   creditNote: string | null;
 }) {
-  const [state, formAction, pending] = useActionState(
+  const [state, formAction, pending] = useKeptActionState(
     bookClassAction,
     undefined,
   );
 
   return (
-    <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <form onSubmit={formAction} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <CheckoutExtras needs={needs} />
       <div
         style={{

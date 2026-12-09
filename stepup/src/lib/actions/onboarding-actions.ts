@@ -203,6 +203,8 @@ export async function createStudioAction(
               city: "Sydney",
               suburb: suburb.name,
               arrive: s.arrive || null,
+              // The studio wrote this profile itself, so it's approved as is.
+              profileApprovedAt: new Date(),
               styles,
               description: s.about || `${styles.join(", ")} in ${suburb.name}.`,
               timezone: DEFAULT_TIMEZONE,

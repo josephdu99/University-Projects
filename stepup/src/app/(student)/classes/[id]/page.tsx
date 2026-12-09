@@ -96,7 +96,9 @@ export default async function ClassDetailPage({
       {cancelled && (
         <p role="status" className="rounded-2xl bg-surface-muted px-4 py-3 text-sm text-ink-soft">
           {cancelled === "full"
-            ? "Booking cancelled. Anything you paid is on its way back to your card."
+            ? danceClass.priceCents > 0
+              ? "Booking cancelled. Anything you paid is on its way back to your card."
+              : "Booking cancelled. Your spot is free for someone else."
             : cancelled === "credit"
               ? "Booking cancelled. It was after the free cancellation cut-off, so you have credit at this studio instead of a refund. It's used automatically next time you book here."
               : cancelled === "none"

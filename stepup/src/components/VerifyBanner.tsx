@@ -7,7 +7,7 @@ export function VerifyBanner({ verified }: { verified: boolean }) {
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3">
       <p className="text-sm text-ink">
         <span className="mr-1">📬</span>
-        Confirm your email address to unlock booking and hosting.
+        Confirm your email address, so confirmations and class changes reach you.
       </p>
       <Link
         href="/verify-email"

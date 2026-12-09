@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useKeptActionState } from "@/lib/use-kept-action";
+import {useState} from "react";
 import { useSession } from "next-auth/react";
 import {
   changePasswordAction,
@@ -195,7 +196,7 @@ export function StudioDetailsCard({
     emoji: string;
   };
 }) {
-  const [state, formAction] = useActionState(updateStudioAction, undefined);
+  const [state, formAction, formActionPending] = useKeptActionState(updateStudioAction, undefined);
   const [emoji, setEmoji] = useState(defaults.emoji);
   const zones = Array.from(new Set([defaults.timezone, ...COMMON_TIMEZONES]));
   const badges = Array.from(new Set([defaults.emoji, ...STUDIO_BADGES]));
@@ -218,7 +219,7 @@ export function StudioDetailsCard({
         </span>
       </div>
 
-      <form action={formAction}>
+      <form onSubmit={formAction}>
         <input type="hidden" name="emoji" value={emoji} />
 
         <div style={grid}>
@@ -331,7 +332,7 @@ export function StudioDetailsCard({
         <Notice error={state?.error} success={state?.success} />
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
-          <button type="submit" style={primaryBtn}>
+          <button type="submit" style={primaryBtn} disabled={formActionPending}>
             Save studio
           </button>
           <span style={note}>Changes go live on Discover straight away.</span>
@@ -350,7 +351,7 @@ export function HostProfileCard({
   const [colour, setColour] = useState(defaults.avatarColor);
   const [name, setName] = useState(defaults.name);
 
-  const [state, formAction] = useActionState(
+  const [state, formAction, formActionPending] = useKeptActionState(
     async (prev: Awaited<ReturnType<typeof updateProfileAction>>, fd: FormData) => {
       const result = await updateProfileAction(prev, fd);
       // Refresh the JWT so the nav name updates without a reload.
@@ -365,7 +366,7 @@ export function HostProfileCard({
   return (
     <section style={card}>
       <h2 style={{ ...heading, marginBottom: 24 }}>Edit profile</h2>
-      <form action={formAction}>
+      <form onSubmit={formAction}>
         <input type="hidden" name="avatarColor" value={colour} />
 
         <div style={{ ...grid, marginBottom: 24 }}>
@@ -461,7 +462,7 @@ export function HostProfileCard({
         <Notice error={state?.error} success={state?.success} />
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
-          <button type="submit" style={primaryBtn}>
+          <button type="submit" style={primaryBtn} disabled={formActionPending}>
             Save changes
           </button>
           <span style={note}>Dancers see your name on every class you host.</span>
@@ -472,12 +473,12 @@ export function HostProfileCard({
 }
 
 export function HostPasswordCard() {
-  const [state, formAction] = useActionState(changePasswordAction, undefined);
+  const [state, formAction, formActionPending] = useKeptActionState(changePasswordAction, undefined, (s) => Boolean(s && "success" in s && s.success));
 
   return (
     <section style={card}>
       <h2 style={{ ...heading, marginBottom: 24 }}>Change password</h2>
-      <form action={formAction}>
+      <form onSubmit={formAction}>
         <div
           style={{
             ...grid,
@@ -532,7 +533,7 @@ export function HostPasswordCard() {
 
         <Notice error={state?.error} success={state?.success} />
 
-        <button type="submit" style={ghostBtn}>
+        <button type="submit" style={ghostBtn} disabled={formActionPending}>
           Update password
         </button>
       </form>
@@ -567,7 +568,7 @@ export function InstructorProfileCard({
       : MARK_COLORS[0]
   );
 
-  const [state, formAction] = useActionState(
+  const [state, formAction, formActionPending] = useKeptActionState(
     async (prev: Awaited<ReturnType<typeof updateProfileAction>>, fd: FormData) => {
       const result = await updateProfileAction(prev, fd);
       // Refresh the JWT so the nav name and avatar update without a reload.
@@ -597,7 +598,7 @@ export function InstructorProfileCard({
         </span>
       </div>
 
-      <form action={formAction}>
+      <form onSubmit={formAction}>
         <div style={grid}>
           <div>
             <label style={labelStyle} htmlFor="ins-name">
@@ -690,7 +691,7 @@ export function InstructorProfileCard({
         <Notice error={state?.error} success={state?.success} />
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
-          <button type="submit" style={primaryBtn}>
+          <button type="submit" style={primaryBtn} disabled={formActionPending}>
             Save changes
           </button>
           <span style={note}>Dancers see this on every class you host.</span>

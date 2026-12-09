@@ -17,6 +17,8 @@ export type CheckoutNeeds = {
   role: boolean;
   /** Which side the class is short of tonight. */
   needed: "LEAD" | "FOLLOW" | null;
+  /** Sides with no room left: picking one joins that side's waitlist. */
+  full: readonly ("LEAD" | "FOLLOW" | "EITHER")[];
   terms: CheckoutTerms | null;
   askMobile: boolean;
   /** Says Either if the class has partner work but no role limits. */
@@ -25,8 +27,8 @@ export type CheckoutNeeds = {
 
 const ROLES_KEY = "stepup-v6-roles";
 const ROLES = [
-  { id: "LEAD", label: "Lead", hint: "Leads" },
-  { id: "FOLLOW", label: "Follow", hint: "Follows" },
+  { id: "LEAD", label: "Lead", hint: "Spots open" },
+  { id: "FOLLOW", label: "Follow", hint: "Spots open" },
   { id: "EITHER", label: "Either", hint: "Wherever needed" },
 ] as const;
 
@@ -117,8 +119,8 @@ export function CheckoutExtras({ needs }: { needs: CheckoutNeeds }) {
                     style={{ position: "absolute", opacity: 0, inset: 0, cursor: "pointer" }}
                   />
                   <span style={{ fontFamily: DISPLAY, fontWeight: 700, fontSize: 17 }}>{r.label}</span>
-                  <span style={{ fontSize: 12.5, fontWeight: needs.needed === r.id ? 700 : 500, opacity: 0.9 }}>
-                    {needs.needed === r.id ? "Needed tonight" : r.hint}
+                  <span style={{ fontSize: 12.5, fontWeight: needs.needed === r.id || needs.full.includes(r.id) ? 700 : 500, opacity: 0.9 }}>
+                    {needs.full.includes(r.id) ? "Full · you'd join the waitlist" : needs.needed === r.id ? "Needed tonight" : r.hint}
                   </span>
                 </label>
               );

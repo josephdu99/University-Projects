@@ -215,7 +215,7 @@ export default async function BeforeClassPage({
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
             <a
-              href={`/api/classes/${danceClass.id}/calendar`}
+              href={`/api/classes/${danceClass.id}/calendar${viewer.token ? `?t=${encodeURIComponent(viewer.token)}` : ""}`}
               style={{
                 fontWeight: 700,
                 fontSize: 15,

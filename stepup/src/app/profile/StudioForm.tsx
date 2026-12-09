@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useKeptActionState } from "@/lib/use-kept-action";
 import { updateStudioAction } from "@/lib/actions/auth-actions";
 import { Card } from "@/components/ui/Card";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -21,13 +21,13 @@ export function StudioForm({
     emoji: string;
   };
 }) {
-  const [state, formAction] = useActionState(updateStudioAction, undefined);
+  const [state, formAction, formActionPending] = useKeptActionState(updateStudioAction, undefined);
   const zones = Array.from(new Set([defaults.timezone, ...COMMON_TIMEZONES]));
 
   return (
     <Card className="flex flex-col gap-3 p-5">
       <h2 className="font-bold text-ink">Studio details</h2>
-      <form action={formAction} className="flex flex-col gap-3">
+      <form onSubmit={formAction} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-xs text-ink-soft">
           Studio name
           <input name="name" required defaultValue={defaults.name} className={inputClass} />
@@ -93,7 +93,7 @@ export function StudioForm({
           </p>
         )}
 
-        <SubmitButton size="sm" pendingLabel="Saving…">
+        <SubmitButton pending={formActionPending} size="sm" pendingLabel="Saving…">
           Save studio
         </SubmitButton>
       </form>

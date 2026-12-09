@@ -28,6 +28,7 @@ export async function enrolInCourse(params: {
       listing: true,
       coursePriceCents: true,
       startsOn: true,
+      studio: { select: { suspendedAt: true } },
       sessions: {
         where: { cancelledAt: null },
         orderBy: { startTime: "asc" },
@@ -38,6 +39,7 @@ export async function enrolInCourse(params: {
   if (!series || series.listing !== "COURSE" || series.sessions.length === 0) {
     return { ok: false, reason: "Course not found." };
   }
+  if (series.studio?.suspendedAt) return { ok: false, reason: "This studio isn't taking bookings on StepUp right now." };
   if (series.startsOn.getTime() <= Date.now()) {
     return { ok: false, reason: "This term has already started. Enrolments open again for next term." };
   }
